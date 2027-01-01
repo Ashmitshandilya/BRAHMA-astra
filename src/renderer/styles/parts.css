@@ -340,6 +340,10 @@ textarea.field {
   justify-content: flex-end;
 }
 
+.row:empty {
+  display: none;
+}
+
 .grow {
   flex: 1;
 }

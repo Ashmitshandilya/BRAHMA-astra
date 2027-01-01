@@ -77,7 +77,7 @@ function Theirs({ message, latest, follows }: Props) {
         {digest && missionId && <ReadUp missionId={missionId} />}
         {activity && activity.length > 0 && <Work activity={activity} live={streaming} />}
         {text ? <Prose text={text} live={streaming} /> : streaming && <Thinking message={message} />}
-        {problem && <Trouble problem={problem} message={message} />}
+        {problem && <Trouble problem={problem} message={message} latest={latest} />}
         {message.state === 'stopped' && <p className="aside">Stopped.</p>}
         {message.author === 'brahma' && missionId && !digest && skillDraft === undefined && <Plan missionId={missionId} />}
         {skillDraft && <SkillDraft text={skillDraft} />}
@@ -163,12 +163,13 @@ function Work({ activity, live }: { activity: Activity[]; live: boolean }) {
   );
 }
 
-function Trouble({ problem, message }: { problem: Problem; message: Message }) {
+function Trouble({ problem, message, latest }: { problem: Problem; message: Message; latest: boolean }) {
   const brainAgent = useBrahma((state) => state.brain.agentId);
   const { action } = problem;
+  // Reports can be read again at any time. An older question has been overtaken by what was said since.
+  const again = latest || message.digest || message.skillDraft !== undefined;
   const mend = () => {
-    if (action === 'retry') void attempt(brahma.retry(message.id));
-    else if (action === 'brain') go({ page: 'settings' });
+    if (action === 'brain') go({ page: 'settings' });
     else useBrahma.setState({ tending: message.author === 'brahma' ? brainAgent || 'claude' : message.author });
   };
   return (
@@ -179,7 +180,7 @@ function Trouble({ problem, message }: { problem: Problem; message: Message }) {
         {action && action !== 'retry' && (
           <Button onClick={mend}>{action === 'brain' ? 'Choose another brain' : 'Open its connection'}</Button>
         )}
-        <Button onClick={() => void attempt(brahma.retry(message.id))}>Try again</Button>
+        {again && <Button onClick={() => void attempt(brahma.retry(message.id))}>Try again</Button>}
       </div>
     </div>
   );
