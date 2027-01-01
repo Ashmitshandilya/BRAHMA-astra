@@ -3,6 +3,7 @@ import { Air } from './air';
 import { Finish } from './finish';
 import { makeLight } from './light';
 import { Lotus } from './lotus';
+import { Pace } from './pace';
 import { Sky } from './sky';
 import { type Glow, Thread, Threads } from './threads';
 import { Water } from './water';
@@ -35,16 +36,6 @@ export interface Mood {
 }
 
 const FOV = 34;
-/** Most work first: each step down draws fewer pixels. */
-const QUALITY: { ratio: number; mirror: number }[] = [
-  { ratio: 2, mirror: 0.5 },
-  { ratio: 1.5, mirror: 0.5 },
-  { ratio: 1, mirror: 0.5 },
-  { ratio: 0.8, mirror: 0.4 },
-  { ratio: 0.6, mirror: 0.34 },
-];
-const SLOW_MS = 25;
-const PATIENCE = 50;
 
 /** Everything about the camera that moves. */
 interface Shot {
@@ -81,6 +72,29 @@ function standing(angle: number, spread: number, base: number): Vector3 {
   return new Vector3(Math.cos(angle) * spread, base + up * tall, 0.5 - up * 2.1);
 }
 
+/** What has to fit into the picture: the middle and the size of its subject, in the units of the scene. */
+function subject(view: View, { width, height }: Frame) {
+  const slim = clamp((1.3 - width / Math.max(height, 1)) / 0.65, 0, 1);
+  const spread = mix(3.6, 2.1, slim);
+  return {
+    hub: { x: 0, y: mix(1.55, 2.35, slim), z: 0, w: spread * 2 + 1.5, h: mix(4.9, 7.2, slim), above: 0.066, turn: 0, spread, reach: 1, base: 1.05 },
+    call: { x: 0, y: 1.45, z: 0, w: 8.4, h: 5.1, above: 0.1, turn: 0, spread: 3.5, reach: 0.7, base: 1.2 },
+    agent: { x: 0, y: 2.2, z: 0, w: 1, h: 1, above: 0.03, turn: 0, spread, reach: 0.6, base: 1.05 },
+    sky: { x: 0, y: 7.5, z: 0, w: 9, h: 7, above: 0.02, turn: 0, spread, reach: 0.25, base: 1.05 },
+  }[view];
+}
+
+/** How many pixels one unit of the scene gets. */
+function scaleOf(view: View, frame: Frame): number {
+  const { w, h } = subject(view, frame);
+  return Math.max(1, Math.min(frame.width / w, frame.height / h));
+}
+
+/** How many pixels there are from one star to the next. Every arch is about equally long. */
+export function roomFor(view: View, frame: Frame, stars: number): number {
+  return (scaleOf(view, frame) * 8.4) / Math.max(1, stars - 1);
+}
+
 /** The night, the water, the lotus and its constellation: one picture that lives behind the whole app. */
 export class Stage {
   private readonly renderer: WebGLRenderer;
@@ -93,6 +107,7 @@ export class Stage {
   private readonly air = new Air(this.light);
   private readonly threads = new Threads(this.light);
   private readonly finish = new Finish();
+  private readonly pace = new Pace();
 
   private kept = new Map<string, Kept>();
   private held = new Map<string, HTMLElement>();
@@ -111,8 +126,6 @@ export class Stage {
   private sway = new Vector2();
   private dim = 0;
   private dimGoal = 1;
-  private quality = 0;
-  private slow = 0;
   private calm = false;
   private last = 0;
   private running = 0;
@@ -207,17 +220,20 @@ export class Stage {
   }
 
   resize(width: number, height: number): void {
-    const ratio = Math.min(window.devicePixelRatio, QUALITY[this.quality]!.ratio);
+    const { level } = this.pace;
+    const ratio = Math.min(window.devicePixelRatio, level.ratio);
     this.size = { width, height, ratio };
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
     const real = this.renderer.getDrawingBufferSize(new Vector2());
     this.finish.resize(real.x, real.y);
-    this.water.resize(real.x, real.y, QUALITY[this.quality]!.mirror);
+    this.water.resize(real.x, real.y, level.mirror);
     this.sky.sharpness = ratio;
     this.air.sharpness = ratio;
     this.camera.aspect = width / height;
     this.goal = this.plan();
+    // A canvas that changes its size is emptied. Drawing again at once keeps the window from blinking black.
+    if (this.running) this.frame(0);
   }
 
   /** Call once the scene knows its size and its view. It comes up out of the dark while the camera draws near. */
@@ -228,11 +244,13 @@ export class Stage {
     const turn = (now: number) => {
       this.running = requestAnimationFrame(turn);
       const passed = now - this.last;
+      const { pause } = this.pace.level;
       // Faster screens gain nothing here, and calm means half the work.
-      if (passed < (this.calm ? 30 : 12)) return;
+      if (passed < Math.max(this.calm ? 30 : 12, pause)) return;
       this.last = now;
-      this.frame(Math.min(passed / 1000, 0.1));
-      this.keepUp(passed);
+      // Where frames are rare they take larger steps, or the camera would never arrive.
+      this.frame(Math.min(passed / 1000, pause ? 1 : 0.1));
+      if (this.pace.note(passed, this.calm, window.devicePixelRatio)) this.resize(this.size.width, this.size.height);
     };
     this.running = requestAnimationFrame(turn);
   }
@@ -346,23 +364,14 @@ export class Stage {
   /** Works out a shot that puts the subject of this view into the free part of the window. */
   private plan(): Shot {
     const { frame_: frame, size, view } = this;
-    const slim = clamp((1.3 - frame.width / Math.max(frame.height, 1)) / 0.65, 0, 1);
-    const spread = mix(3.6, 2.1, slim);
-    // What has to fit: middle and size of the subject, in the units of the scene.
-    const fits: Record<View, { x: number; y: number; z: number; w: number; h: number; above: number; turn: number; spread: number; reach: number; base: number }> = {
-      hub: { x: 0, y: mix(1.55, 2.35, slim), z: 0, w: spread * 2 + 1.5, h: mix(4.9, 7.2, slim), above: 0.066, turn: 0, spread, reach: 1, base: 1.05 },
-      call: { x: 0, y: 1.45, z: 0, w: 8.4, h: 5.1, above: 0.1, turn: 0, spread: 3.5, reach: 0.7, base: 1.2 },
-      agent: { x: 0, y: 2.2, z: 0, w: 1, h: 1, above: 0.03, turn: 0, spread, reach: 0.6, base: 1.05 },
-      sky: { x: 0, y: 7.5, z: 0, w: 9, h: 7, above: 0.02, turn: 0, spread, reach: 0.25, base: 1.05 },
-    };
-    const fit = { ...fits[view] };
+    const fit = subject(view, frame);
     const focus = this.focus ? this.kept.get(this.focus) : undefined;
     if (view === 'agent' && focus) {
-      const place = standing(focus.angle, spread, fit.base);
+      const place = standing(focus.angle, fit.spread, fit.base);
       Object.assign(fit, { x: place.x, y: place.y, z: place.z, turn: Math.cos(focus.angle) * 0.16 });
     }
     // One star has no size of its own to fit, so how close the camera comes depends on the window alone.
-    const scale = view === 'agent' ? size.height / 4.6 : Math.max(1, Math.min(frame.width / fit.w, frame.height / fit.h));
+    const scale = view === 'agent' ? size.height / 4.6 : scaleOf(view, frame);
     return {
       x: fit.x,
       y: fit.y,
@@ -376,14 +385,5 @@ export class Stage {
       reach: fit.reach,
       base: fit.base,
     };
-  }
-
-  /** Draws fewer pixels when this computer cannot keep up. */
-  private keepUp(passed: number): void {
-    this.slow = passed > SLOW_MS && !this.calm ? this.slow + 1 : Math.max(0, this.slow - 0.5);
-    if (this.slow < PATIENCE || this.quality === QUALITY.length - 1) return;
-    this.slow = 0;
-    this.quality++;
-    this.resize(this.size.width, this.size.height);
   }
 }

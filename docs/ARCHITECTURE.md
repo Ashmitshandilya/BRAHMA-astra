@@ -97,7 +97,7 @@ The data folder is `%APPDATA%\Brahma`.
 
 ## The picture
 
-The scene is one three.js stage behind the whole interface (`scene/stage.ts`): a real star map, water that mirrors, a lotus whose petals are built by code, and threads of light to each agent's star. What the app is doing moves it: the flower opens and glows with the voice, and a thread carries light when its agent works. It draws fewer pixels when the graphics card is slow, and a still picture takes its place where nothing can be drawn at all.
+The scene is one three.js stage behind the whole interface (`scene/stage.ts`): a real star map, water that mirrors, a lotus whose petals are built by code, and threads of light to each agent's star. What the app is doing moves it: the flower opens and glows with the voice, and a thread carries light when its agent works. How finely it is drawn depends on the PC (`scene/pace.ts`): fewer pixels while frames come late, more again when they don't, and only now and then without a graphics card, so the rest of the window stays quick. A still picture takes its place where nothing can be drawn at all.
 
 The agents' marks in `ui/Medallion.tsx` and the logo in `ui/Logo.tsx` are original drawings.
 

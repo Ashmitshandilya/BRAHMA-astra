@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import type { Agent } from '@shared/types';
 import { BAR, columnFor, isRoomy, SIDE, useHeight, useWidth } from './layout';
-import { type Frame, type Mood, Stage, type Star, type View } from './scene/stage';
+import { type Frame, type Mood, roomFor, Stage, type Star, type View } from './scene/stage';
 import { go, lights, type Place, stepOf, threadOf, useBrahma, visit } from './state';
 import { type Glow, Medallion } from './ui/Medallion';
 import { condition } from './words';
@@ -112,6 +112,9 @@ export function Backdrop({ intro }: { intro?: 'bud' | 'open' }) {
   const shot = shotFor(place, intro ? 'intro' : calling === 'open' ? 'call' : undefined, width, height);
   const { view, focus, dark, marks } = shot;
   const { x, y, width: w, height: h } = shot.frame;
+  // With many stars there is less room for each. First they say less, then their marks get smaller.
+  const room = view === 'agent' ? Infinity : roomFor(view, shot.frame, agents.length);
+  const words = room > 120 ? 'all' : room > 100 ? 'names' : 'none';
   useEffect(() => stage?.look(view, { x, y, width: w, height: h }, focus), [stage, view, focus, x, y, w, h]);
   useEffect(() => stage?.darken(dark), [stage, dark]);
 
@@ -123,7 +126,7 @@ export function Backdrop({ intro }: { intro?: 'bud' | 'open' }) {
   return (
     <div className="backdrop" style={{ '--dark': dark } as CSSProperties}>
       <canvas ref={canvas} data-water />
-      <div className="stars" data-seen={marks}>
+      <div className="stars" data-seen={marks} data-words={words} style={{ '--fit': Math.min(1, room / 78) } as CSSProperties}>
         {stage && agents.map((agent) => <Star key={agent.id} agent={agent} stage={stage} focused={focus === agent.id} />)}
       </div>
     </div>
@@ -154,6 +157,7 @@ function Star({ agent, stage, focused }: { agent: Agent; stage: Stage; focused: 
       type="button"
       className="star"
       data-focused={focused}
+      data-quiet={glow === 'ready' || glow === 'off'}
       ref={(element) => stage.hold(agent.id, element)}
       onClick={() => (threadId ? go({ page: 'agent', id: agent.id, threadId }) : visit(agent.id))}
     >

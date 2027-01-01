@@ -38,6 +38,8 @@ async function open(visit) {
     const browser = await connect(brahma);
     const [context] = browser.contexts();
     const page = context.pages()[0] ?? (await context.waitForEvent('page'));
+    // A PC without a graphics card draws slowly, above all during a call.
+    page.setDefaultTimeout(120_000);
     page.on('pageerror', (error) => console.error(error));
     await visit({
       page,
@@ -45,8 +47,9 @@ async function open(visit) {
       press: (name) => page.getByRole('button', { name }).first().click(),
       picture: async (name) => {
         await sleep(3000); // The scene takes a moment to come to rest.
+        const began = Date.now();
         await page.screenshot({ path: path.join(pictures, `${name}.png`) });
-        console.log(name);
+        console.log(`${name}, taken in ${((Date.now() - began) / 1000).toFixed(1)} s`);
       },
     });
     await browser.close();
