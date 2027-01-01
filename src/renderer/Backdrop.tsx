@@ -43,7 +43,7 @@ const WORKING: Mood = { open: 1, glow: 1.12, lift: 0.8 };
 const BUD: Mood = { open: 0, glow: 0.45, lift: 0 };
 
 /** True while Brahma is writing in the conversation that is open. */
-export const useThinking = (): boolean =>
+const useThinking = (): boolean =>
   useBrahma((state) => {
     const list = state.messages[threadOf(state.place) ?? ''];
     return state.place.page === 'hub' && list?.at(-1)?.author === 'brahma' && list.at(-1)!.state === 'streaming';
@@ -71,7 +71,6 @@ export function Backdrop({ intro }: { intro?: 'bud' | 'open' }) {
     }
     scene.stage = made;
     setStage(made);
-    made.start();
     const shine = (id: string, way: 'out' | 'back') => made.send(id, way);
     lights.add(shine);
     const point = (event: PointerEvent) =>
@@ -119,6 +118,7 @@ export function Backdrop({ intro }: { intro?: 'bud' | 'open' }) {
   const busy = missions.some(({ status }) => status === 'working' || status === 'reading');
   const mood = intro === 'bud' ? BUD : thinking ? THINKING : busy ? WORKING : REST;
   useEffect(() => stage?.feelLike(mood), [stage, mood]);
+  useEffect(() => stage?.start(), [stage]); // Last, when it knows all of the above.
 
   return (
     <div className="backdrop" style={{ '--dark': dark } as CSSProperties}>

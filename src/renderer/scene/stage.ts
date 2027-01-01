@@ -96,26 +96,26 @@ export class Stage {
 
   private kept = new Map<string, Kept>();
   private held = new Map<string, HTMLElement>();
+  private size = { width: 1, height: 1, ratio: 1 };
   private view: View = 'hub';
   private frame_: Frame = { x: 0, y: 0, width: 1, height: 1 };
   private focus?: string;
-  private goal: Shot;
+  private goal = this.plan();
   /** The camera follows a point that follows the goal, so it starts as gently as it stops. */
-  private lead: Shot;
-  private shot: Shot;
+  private lead = this.goal;
+  private shot = this.goal;
   private mood: Mood = { open: 0.9, glow: 1, lift: 0.35 };
   private feel: Mood = { open: 0, glow: 0.5, lift: 0 };
   private voice = 0;
   private pointer = new Vector2();
   private sway = new Vector2();
-  private dim = 1;
+  private dim = 0;
   private dimGoal = 1;
   private quality = 0;
   private slow = 0;
   private calm = false;
   private last = 0;
   private running = 0;
-  private size = { width: 1, height: 1, ratio: 1 };
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
@@ -124,9 +124,6 @@ export class Stage {
     this.scene.add(this.sky.group, this.water.group, this.lotus.group, this.threads.group, this.air.group);
     this.lotus.group.rotation.x = 0.27;
     this.lotus.group.position.set(0, 0.16, 0);
-    this.goal = this.plan();
-    this.lead = { ...this.goal };
-    this.shot = { ...this.goal };
     void this.sky.load(this.light);
   }
 
@@ -201,7 +198,7 @@ export class Stage {
   /** The pointer moved over the scene. */
   point(x: number, y: number, touches: boolean): void {
     const { width, height } = this.size;
-    this.pointer.set((x / width) * 2 - 1, 1 - (y / height) * 2);
+    this.pointer.set(clamp((x / width) * 2 - 1, -1, 1), clamp(1 - (y / height) * 2, -1, 1));
     if (!touches) return;
     const ray = new Raycaster();
     ray.setFromCamera(this.pointer, this.camera);
@@ -223,8 +220,10 @@ export class Stage {
     this.goal = this.plan();
   }
 
+  /** Call once the scene knows its size and its view. It comes up out of the dark while the camera draws near. */
   start(): void {
-    if (this.running) return;
+    this.lead = { ...this.goal };
+    this.shot = { ...this.goal, away: this.goal.away * 1.3, above: this.goal.above + 0.05 };
     this.last = performance.now();
     const turn = (now: number) => {
       this.running = requestAnimationFrame(turn);
@@ -236,11 +235,6 @@ export class Stage {
       this.keepUp(passed);
     };
     this.running = requestAnimationFrame(turn);
-  }
-
-  stop(): void {
-    cancelAnimationFrame(this.running);
-    this.running = 0;
   }
 
   /** Moves everything on by this much time and draws it. */
@@ -257,7 +251,7 @@ export class Stage {
   }
 
   dispose(): void {
-    this.stop();
+    cancelAnimationFrame(this.running);
     this.lotus.dispose();
     this.water.dispose();
     this.finish.dispose();

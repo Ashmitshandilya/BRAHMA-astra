@@ -32,6 +32,9 @@ uniform vec3 uEye, uHeart;
 const vec3 KEY = vec3(${KEY.x.toFixed(4)}, ${KEY.y.toFixed(4)}, ${KEY.z.toFixed(4)});
 const vec3 KEY_COLOR = vec3(0.46, 0.60, 0.98) * 0.30;
 const vec3 HEART_COLOR = vec3(1.0, 0.74, 0.42);
+/** 0 where a surface faces the eye, 1 along its outline. Never outside of that, because some graphics cards
+    answer a power of even the slightest negative number with a black hole. */
+float outlined(vec3 normal, vec3 view) { return clamp(1.0 - dot(normal, view), 0.0, 1.0); }
 /** The air just above the water, seen in this direction. The far water fades into the same colour. */
 vec3 haze(vec3 way) {
   vec3 color = mix(vec3(0.0026, 0.0038, 0.0086), vec3(0.0010, 0.0015, 0.0042), smoothstep(0.0, 0.5, way.y));

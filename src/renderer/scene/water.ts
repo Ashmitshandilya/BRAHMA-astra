@@ -49,7 +49,7 @@ void main() {
     float r = dot(d, d);
     next += uDrops[i].w * (1.0 - r) * exp(-r);
   }
-  vec2 edge = smoothstep(vec2(0.0), vec2(0.08), vAt) * smoothstep(vec2(1.0), vec2(0.92), vAt);
+  vec2 edge = smoothstep(vec2(0.0), vec2(0.08), vAt) * (1.0 - smoothstep(vec2(0.92), vec2(1.0), vAt));
   gl_FragColor = vec4(next * mix(0.9, 1.0, edge.x * edge.y), now.r, 0.0, 1.0);
 }
 `;
@@ -109,8 +109,7 @@ void main() {
   }
   mirror /= all;
 
-  float facing = max(dot(normal, view), 0.0);
-  float bright = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
+  float bright = 0.02 + 0.98 * pow(outlined(normal, view), 5.0);
   vec3 deep = vec3(0.0012, 0.0020, 0.0042);
   float away = length(p - uHeart.xz);
   deep += vec3(0.060, 0.016, 0.022) * uGlow * exp(-away * 1.25);
@@ -180,7 +179,7 @@ void main() {
   color += warm * pow(max(dot(normal, normalize(toHeart + view)), 0.0), 40.0) * 0.07;
   color += skin * KEY_COLOR * max(dot(normal, KEY), 0.0) * 0.75;
   color += KEY_COLOR * pow(max(dot(normal, normalize(KEY + view)), 0.0), 40.0) * 0.16;
-  color += vec3(0.012, 0.018, 0.034) * pow(1.0 - max(dot(normal, view), 0.0), 3.0);
+  color += vec3(0.012, 0.018, 0.034) * pow(outlined(normal, view), 3.0);
   gl_FragColor = vec4(color, 1.0);
 }
 `;

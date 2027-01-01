@@ -51,7 +51,7 @@ void main() {
   if (uMirrored > 0.5 && vPlace.y < 0.0) discard;
   float side = vSide * vSide;
   float line = exp(-side * 42.0), halo = exp(-side * 5.0) * (1.0 - side);
-  float ends = smoothstep(0.08, 0.55, vAlong) * smoothstep(1.0, 0.94, vAlong);
+  float ends = smoothstep(0.08, 0.55, vAlong) * (1.0 - smoothstep(0.94, 1.0, vAlong));
   vec3 color = vHue * line * vBright * ends * (0.85 + 0.15 * sin(vAlong * 30.0 - uTime * 0.7));
   for (int i = 0; i < ${TRAVELLERS}; i++) {
     float d = (vAlong - vLights[i]) * 26.0;

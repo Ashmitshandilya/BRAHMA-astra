@@ -96,7 +96,7 @@ vec3 petal(vec2 q) {
 const AROUND = /* glsl */ `
 /** The heart in the flower's own space, and where a direction from it lies on a map of all directions. */
 const vec3 HEART = vec3(0.0, 0.92, 0.0);
-vec2 around(vec3 away) { return vec2(atan(away.z, away.x) / 6.28318531, asin(away.y / length(away)) / 3.14159265) + 0.5; }
+vec2 around(vec3 away) { return vec2(atan(away.z, away.x) / 6.28318531, asin(clamp(away.y / length(away), -1.0, 1.0)) / 3.14159265) + 0.5; }
 `;
 
 const PETAL_VERTEX = /* glsl */ `
@@ -107,7 +107,7 @@ varying vec3 vPlace, vLocal, vInward, vAlong;
 varying vec2 vOwn;
 void main() {
   vec2 q = position.xy;
-  vec2 safe = vec2(q.x, min(q.y, 0.985));
+  vec2 safe = vec2(q.x, clamp(q.y, 0.012, 0.985));
   vec3 here = petal(q), base = petal(safe);
   vec3 across = petal(safe + vec2(0.012, 0.0)) - base;
   vec3 along = petal(safe - vec2(0.0, 0.012)) - base;
@@ -157,7 +157,8 @@ vec3 filtered(float ring) {
 
 void main() {
   if (uMirrored > 0.5 && vPlace.y < -0.2) discard;
-  float u = vAt.x, v = vAt.y, own = vOwn.x, ring = vOwn.y;
+  // Where a petal is seen edge-on, a pixel can fall a little outside of it.
+  float u = clamp(vAt.x, -1.0, 1.0), v = clamp(vAt.y, 0.0, 1.0), own = vOwn.x, ring = vOwn.y;
   vec3 inward = normalize(vInward), view = normalize(uEye - vPlace);
   bool inside = gl_FrontFacing;
 
@@ -211,10 +212,8 @@ void main() {
   vec3 halfway = normalize(KEY + view);
   float sheen = pow(max(dot(normal, halfway), 0.0), 30.0) * 0.34 + pow(max(dot(normal, halfway), 0.0), 7.0) * 0.06;
   color += KEY_COLOR * sheen * shade;
-  vec3 inner = normalize(toHeart / far + view);
-  if (inside) color += warmth * pow(max(dot(normal, inner), 0.0), 18.0) * 0.045;
-  float rim = pow(1.0 - max(dot(normal, view), 0.0), 3.0);
-  color += vec3(0.11, 0.14, 0.27) * rim * 0.34 * cover;
+  if (inside) color += warmth * pow(max(dot(normal, normalize(toHeart / far + view)), 0.0), 18.0) * 0.045;
+  color += vec3(0.11, 0.14, 0.27) * pow(outlined(normal, view), 3.0) * 0.34 * cover;
 
   gl_FragColor = vec4(color, 1.0);
 }
@@ -351,7 +350,7 @@ void main() {
   skin = mix(skin, vec3(0.55, 0.34, 0.30), smoothstep(0.0, 0.25, vLocal.y));
   vec3 color = skin * vec3(1.0, 0.36, 0.44) * uGlow * 0.30 * exp(-max(0.25 - vLocal.y, 0.0) * 2.2);
   color += skin * KEY_COLOR * (max(dot(normal, KEY), 0.0) * 0.9 + 0.12);
-  color += vec3(0.05, 0.07, 0.13) * pow(1.0 - max(dot(normal, view), 0.0), 3.0);
+  color += vec3(0.05, 0.07, 0.13) * pow(outlined(normal, view), 3.0);
   gl_FragColor = vec4(color, 1.0);
 }
 `;

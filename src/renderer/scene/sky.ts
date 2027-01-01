@@ -45,7 +45,7 @@ void main() {
   vec2 at = vec2(aside / 124.0 + 0.5, (up + 3.0) / 61.0);
   vec3 glow = texture2D(uSky, at).rgb;
   glow = pow(glow, vec3(2.2));
-  float inside = smoothstep(0.0, 0.10, at.x) * smoothstep(1.0, 0.90, at.x) * smoothstep(1.0, 0.82, at.y);
+  float inside = smoothstep(0.0, 0.10, at.x) * (1.0 - smoothstep(0.90, 1.0, at.x)) * (1.0 - smoothstep(0.82, 1.0, at.y));
   float clear = clearness(way.y);
   // A little more contrast than the map has: an eye sees the lanes of dust darker than a camera does.
   glow = pow(glow, vec3(1.22)) * vec3(0.96, 0.92, 1.10) * 0.44;

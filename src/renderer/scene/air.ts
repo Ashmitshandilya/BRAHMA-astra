@@ -18,7 +18,7 @@ ${LIGHT}
 varying vec2 vAt;
 void main() {
   float r = length(vAt);
-  float edge = smoothstep(1.0, 0.25, r);
+  float edge = 1.0 - smoothstep(0.25, 1.0, r);
   vec3 color = vec3(1.0, 0.52, 0.42) * 0.085 * exp(-r * 6.0) + vec3(0.85, 0.30, 0.46) * 0.030 * exp(-r * 2.9);
   gl_FragColor = vec4(color * edge * uGlow, 1.0);
 }
