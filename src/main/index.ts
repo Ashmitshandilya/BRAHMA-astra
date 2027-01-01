@@ -1,0 +1,223 @@
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  app,
+  type BrowserWindow,
+  clipboard,
+  dialog,
+  globalShortcut,
+  ipcMain,
+  Menu,
+  net,
+  Notification,
+  safeStorage,
+  shell,
+  Tray,
+} from 'electron';
+import { API_METHODS, type Answer, type ApiMethod } from '@shared/api';
+import { type BrahmaEvent, HEAD, type Settings } from '@shared/types';
+import { createApi, type Desk } from './api';
+import { Core } from './core';
+import { toProblem, Trouble } from './connect/connector';
+import { useFetch } from './connect/http';
+import { Voice } from './voice/host';
+import { claimProtocol, createWindow, isOurs, openLink, servePages } from './window';
+
+const resource = (name: string) =>
+  path.join(app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'resources'), name);
+
+let window: BrowserWindow;
+let tray: Tray | undefined;
+let leaving = false;
+
+app.setAppUserModelId('app.brahma.desktop');
+claimProtocol();
+
+if (app.requestSingleInstanceLock()) {
+  app.on('second-instance', () => show());
+  void app.whenReady().then(start);
+} else {
+  app.quit();
+}
+
+/** Problems nobody caught are kept in a log file, so they can be looked into later. */
+function note(error: unknown): void {
+  const folder = app.getPath('logs');
+  mkdirSync(folder, { recursive: true });
+  const text = error instanceof Error ? (error.stack ?? error.message) : String(error);
+  appendFileSync(path.join(folder, 'brahma.log'), `${new Date().toISOString()} ${text}\n`);
+}
+
+function show(): void {
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+}
+
+async function start(): Promise<void> {
+  process.on('uncaughtException', note);
+  process.on('unhandledRejection', note);
+  useFetch((input, init) => net.fetch(input as string, init));
+  servePages();
+
+  const data = app.getPath('userData');
+  const places = { data, work: path.join(app.getPath('documents'), 'Brahma'), starters: resource('skills') };
+  const core = new Core(places, safeStorage, 'Raven');
+  const voice = new Voice(path.join(data, 'voice'), core.bus);
+  await Promise.all([core.begin(), voice.begin()]);
+
+  window = createWindow(resource('icon.ico'));
+  const hidden = process.argv.includes('--hidden') && core.preferences.get().keepInTray;
+  if (!hidden) window.once('ready-to-show', () => window.show());
+
+  const api = createApi(core, createDesk(voice));
+  const methods = new Set<string>(API_METHODS);
+  ipcMain.handle('call', async (event, method: ApiMethod, args: unknown[]): Promise<Answer> => {
+    if (!isOurs(event.senderFrame, window) || !methods.has(method)) throw new Error('Refused.');
+    try {
+      const value = await (api[method] as (...args: unknown[]) => unknown)(...args);
+      return { ok: true, value };
+    } catch (error) {
+      if (!(error instanceof Trouble)) note(error);
+      return { ok: false, problem: toProblem(error, 'Brahma') };
+    }
+  });
+
+  const tell = (event: BrahmaEvent) => {
+    if (!window.isDestroyed()) window.webContents.send('event', event);
+  };
+  core.bus.on(tell);
+  core.bus.on((event) => notify(event, core, tell));
+  followSettings(core, tell);
+
+  window.on('close', (event) => {
+    if (leaving) return;
+    event.preventDefault();
+    if (core.preferences.get().keepInTray) window.hide();
+    else void leave(core);
+  });
+  window.on('closed', () => app.quit());
+}
+
+function createDesk(voice: Voice): Desk {
+  return {
+    version: app.getVersion(),
+    voice: {
+      status: () => voice.status(),
+      install: () => voice.install(),
+      remove: () => voice.remove(),
+      open() {
+        voice.open(window.webContents);
+        // A call goes on while the window is behind others or minimised.
+        window.webContents.setBackgroundThrottling(false);
+      },
+      close() {
+        voice.close();
+        window.webContents.setBackgroundThrottling(true);
+      },
+    },
+    async pickFolder(title) {
+      const { filePaths } = await dialog.showOpenDialog(window, { title, properties: ['openDirectory', 'createDirectory'] });
+      return filePaths[0] ?? null;
+    },
+    async pickFiles() {
+      return (await dialog.showOpenDialog(window, { title: 'Attach files', properties: ['openFile', 'multiSelections'] })).filePaths;
+    },
+    async pickSave(name) {
+      const defaultPath = path.join(app.getPath('documents'), name);
+      return (await dialog.showSaveDialog(window, { title: 'Save everything', defaultPath })).filePath || null;
+    },
+    save: (file, text) => writeFile(file, text),
+    /** Opens folders. A file is only ever shown where it lies, never run. */
+    async show(target) {
+      const info = await stat(target).catch(() => undefined);
+      if (!info) throw new Trouble({ title: 'That isn’t there', fix: 'It hasn’t been made yet, or it was moved.' });
+      if (info.isDirectory()) await shell.openPath(target);
+      else shell.showItemInFolder(target);
+    },
+    openLink,
+    copy: (text) => clipboard.writeText(text),
+  };
+}
+
+/** Lets the owner know about something important while they are doing something else. */
+function notify(event: BrahmaEvent, core: Core, tell: (event: BrahmaEvent) => void): void {
+  if (window.isFocused()) return;
+  const say = (title: string, body: string, channel: string, threadId: string) => {
+    const notification = new Notification({ title, body, icon: resource('icon.png') });
+    notification.on('click', () => {
+      show();
+      tell({ type: 'go', channel, threadId });
+    });
+    notification.show();
+  };
+  if (event.type === 'approval') {
+    const { agentId, threadId, title, detail = '' } = event.approval;
+    say(title, detail.slice(0, 200), agentId, threadId);
+  } else if (event.type === 'message' && event.message.digest && event.message.state === 'done') {
+    const { missionId, threadId, text } = event.message;
+    say(`${core.missions.find(missionId)?.title} is done`, text.replace(/[*_#`]/g, '').slice(0, 200), HEAD, threadId);
+  }
+}
+
+/** Keeps Windows in line with the settings: the shortcut, the tray and starting at sign-in. */
+function followSettings(core: Core, tell: (event: BrahmaEvent) => void): void {
+  let before: Partial<Settings> = {};
+  const summon = (call: boolean) => {
+    show();
+    tell({ type: 'go', channel: HEAD, call });
+  };
+  const apply = (settings: Settings) => {
+    if (settings.shortcut !== before.shortcut) {
+      globalShortcut.unregisterAll();
+      if (settings.shortcut) globalShortcut.register(settings.shortcut, () => summon(false));
+    }
+    if (settings.openAtLogin !== before.openAtLogin && app.isPackaged) {
+      app.setLoginItemSettings({ openAtLogin: settings.openAtLogin, args: ['--hidden'] });
+    }
+    if (settings.keepInTray !== before.keepInTray) {
+      tray?.destroy();
+      tray = settings.keepInTray ? createTray(core, summon) : undefined;
+    }
+    before = settings;
+  };
+  apply(core.preferences.get());
+  core.bus.on((event) => {
+    if (event.type === 'settings') apply(event.settings);
+  });
+}
+
+function createTray(core: Core, summon: (call: boolean) => void): Tray {
+  const icon = new Tray(resource('tray.ico'));
+  icon.setToolTip('Brahma');
+  icon.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Open Brahma', click: () => show() },
+      { label: 'Call Brahma', click: () => summon(true) },
+      { type: 'separator' },
+      { label: 'Quit', click: () => void leave(core) },
+    ]),
+  );
+  icon.on('click', () => show());
+  return icon;
+}
+
+/** Quits, after a warning when agents are still at work. */
+async function leave(core: Core): Promise<void> {
+  if (core.missions.busy) {
+    show();
+    const { response } = await dialog.showMessageBox(window, {
+      type: 'question',
+      message: 'Agents are still working',
+      detail: 'If you quit now, their work stops. You can pick it up again next time.',
+      buttons: ['Keep working', 'Quit'],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    if (response === 0) return;
+  }
+  leaving = true;
+  await core.end();
+  app.quit();
+}
