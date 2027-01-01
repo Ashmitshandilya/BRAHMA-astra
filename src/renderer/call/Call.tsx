@@ -83,7 +83,7 @@ function Full({ muted, onMute, onAgain }: { muted: boolean; onMute: () => void; 
                 <span>{muted ? 'Muted' : WORDS[phase]}</span>
                 <Clock />
               </span>
-              <IconButton label={muted ? 'Unmute' : 'Mute'} className="mute" data-muted={muted} onClick={onMute}>
+              <IconButton label={muted ? 'Unmute' : 'Mute'} data-muted={muted} onClick={onMute}>
                 {muted ? <MicOff size={20} /> : <Mic size={20} />}
               </IconButton>
               <IconButton label="Hang up" className="hang-up" onClick={hangUp}>

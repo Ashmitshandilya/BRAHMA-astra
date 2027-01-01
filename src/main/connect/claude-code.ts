@@ -35,7 +35,7 @@ interface Permission {
 
 const READ_TOOLS = 'Read,Grep,Glob,WebSearch,WebFetch,Agent,Skill,AskUserQuestion';
 
-export async function claudeProgram(link: Link): Promise<string> {
+async function claudeProgram(link: Link): Promise<string> {
   const program = await findProgram(link.connection.command || link.option.command || 'claude');
   if (!program) {
     throw new Trouble({

@@ -87,9 +87,7 @@ function HeadRow({ here }: { here: boolean }) {
   const unread = useBrahma((state) => state.unread.includes(HEAD));
   return (
     <button type="button" className="head-row" aria-current={here} onClick={() => go({ page: 'hub' })}>
-      <span className="head-sign">
-        <Logo size={38} />
-      </span>
+      <Logo size={38} />
       <span className="channel-words">
         <b>Brahma’s Head</b>
         <small>{line}</small>

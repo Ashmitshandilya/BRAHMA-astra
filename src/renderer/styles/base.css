@@ -1,9 +1,6 @@
 /* The night, the water, the flower: every colour in the app comes from one of them. */
 :root {
   --abyss: #04060b;
-  --ink: #080b13;
-  --deep: #0d1220;
-  --tide: #141b2d;
   --moon: #eceaf4;
   --mist: #a9afc4;
   --haze: #7f879e;
@@ -13,8 +10,6 @@
   --leaf: #7fd1ae;
   --ember: #ff8a66;
 
-  --glass: rgb(9 13 24 / 0.62);
-  --glass-thick: rgb(9 13 24 / 0.88);
   --line: rgb(190 200 235 / 0.1);
   --line-strong: rgb(190 200 235 / 0.18);
   --over: rgb(200 210 245 / 0.06);

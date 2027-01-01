@@ -90,7 +90,7 @@ export interface AgentSetup {
   team?: TeamMember[];
 }
 
-export type HealthState =
+type HealthState =
   | 'off'
   | 'checking'
   | 'ready'
@@ -203,7 +203,7 @@ export type MissionMode = 'ask' | 'go';
 
 export type MissionStatus = 'proposed' | 'working' | 'stuck' | 'reading' | 'done' | 'stopped';
 
-export type StepStatus =
+type StepStatus =
   | 'waiting'
   | 'working'
   | 'needs-you'

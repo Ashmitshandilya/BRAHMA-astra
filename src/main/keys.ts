@@ -8,7 +8,7 @@ export interface Vault {
 }
 
 /**
- * API keys, encrypted with the Windows credential store.
+ * API keys, encrypted by Windows, so that only this account can read them.
  * If this PC cannot encrypt, a key is held in memory and forgotten when Brahma closes.
  */
 export class Keys {

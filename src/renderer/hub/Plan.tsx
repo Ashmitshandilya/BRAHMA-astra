@@ -30,7 +30,7 @@ export function Plan({ missionId }: { missionId: string }) {
         <Editor mission={mission} onDone={() => setEditing(false)} />
       ) : (
         <>
-          <ol className="steps">
+          <ol>
             {mission.steps.map((step) => (
               <StepRow key={step.id} step={step} mission={mission} />
             ))}
