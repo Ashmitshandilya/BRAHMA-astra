@@ -2,7 +2,7 @@ import { Download, FolderOpen, Play, Trash2 } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import type { ModelInfo, Settings as Wishes } from '@shared/types';
 import { brahma } from '../bridge';
-import { hear } from '../call/call';
+import { hear } from '../call/useCall';
 import { baseName } from '../Composer';
 import { attempt, go, tell, useBrahma } from '../state';
 import { Button, Choice, Field, IconButton, Switch } from '../ui/controls';

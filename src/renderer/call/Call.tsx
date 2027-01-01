@@ -5,7 +5,7 @@ import { brahma } from '../bridge';
 import { attempt, threadOf, useBrahma } from '../state';
 import { Approvals } from '../hub/Approvals';
 import { Button, IconButton } from '../ui/controls';
-import { Call as LiveCall, levels, type Phase, useCall } from './call';
+import { Call as LiveCall, levels, type Phase, useCall } from './useCall';
 
 const hangUp = () => useBrahma.setState({ calling: undefined });
 
