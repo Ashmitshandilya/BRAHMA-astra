@@ -73,8 +73,7 @@ async function start(): Promise<void> {
 
   const api = createApi(core, createDesk(voice));
   const methods = new Set<string>(API_METHODS);
-  ipcMain.handle('call', async (event, method: ApiMethod, args: unknown[]): Promise<Answer> => {
-    if (!isOurs(event.senderFrame, window) || !methods.has(method)) throw new Error('Refused.');
+  const carryOut = async (method: ApiMethod, args: unknown[]): Promise<Answer> => {
     try {
       const value = await (api[method] as (...args: unknown[]) => unknown)(...args);
       return { ok: true, value };
@@ -82,11 +81,16 @@ async function start(): Promise<void> {
       if (!(error instanceof Trouble)) note(error);
       return { ok: false, problem: toProblem(error, 'Brahma') };
     }
-  });
-
-  const tell = (event: BrahmaEvent) => {
-    if (!window.isDestroyed()) window.webContents.send('event', event);
   };
+
+  // Answers and events leave through one door, so the window hears of everything in the order in which it happened.
+  const say = (channel: 'answer' | 'event', ...words: unknown[]) => {
+    if (!window.isDestroyed()) window.webContents.send(channel, ...words);
+  };
+  ipcMain.on('call', async ({ senderFrame }, id: string, method: ApiMethod, args: unknown[]) => {
+    if (isOurs(senderFrame, window) && methods.has(method)) say('answer', id, await carryOut(method, args));
+  });
+  const tell = (event: BrahmaEvent) => say('event', event);
   core.bus.on(tell);
   core.bus.on((event) => notify(event, core, tell));
   followSettings(core, tell);

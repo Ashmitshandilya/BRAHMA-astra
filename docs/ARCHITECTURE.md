@@ -19,7 +19,7 @@ How Brahma is put together, for whoever changes it next. Why it is built this wa
  └──────────────────────┘
 ```
 
-- **Window.** Sandboxed, no Node, no network. It can only make the calls listed in `src/shared/api.ts`, through one channel, and hears back through one stream of events. Its pages come from inside the app over `app://brahma`.
+- **Window.** Sandboxed, no Node, no network. It can only make the calls listed in `src/shared/api.ts`. Answers and events come back the same way, in the order in which they happened, so the window never shows something twice or too early. Its pages come from inside the app over `app://brahma`.
 - **Main.** Holds all data and does all the work. Everything that needs no window is put together in `core.ts`, which is why the tests can run a whole Brahma without one.
 - **Voice engine.** A process of its own, so that a long sentence never makes the window stutter. During a call, sound travels between it and the window directly.
 
