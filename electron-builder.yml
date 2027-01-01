@@ -1,0 +1,36 @@
+appId: app.brahma.desktop
+productName: Brahma
+copyright: Raven
+directories:
+  output: dist
+  buildResources: resources
+# Everything is already inside out/, except the voice engine, which is a native library.
+files:
+  - out/**
+  - '!out/**/licences.md'
+  - '!node_modules/sherpa-onnx-{linux,darwin}*/**'
+asarUnpack: node_modules/sherpa-onnx-*/**
+extraResources:
+  - from: resources
+    to: .
+    filter: [icon.ico, icon.png, tray.ico, skills/**]
+  - from: docs/CREDITS.md
+    to: licences/CREDITS.md
+  - from: out/main/licences.md
+    to: licences/core.md
+  - from: out/renderer/licences.md
+    to: licences/window.md
+electronLanguages: [en-US]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+win:
+  target: nsis
+  icon: resources/icon.ico
+nsis:
+  artifactName: Brahma-Setup-${version}.${ext}
+  differentialPackage: false
+npmRebuild: false
+publish: null

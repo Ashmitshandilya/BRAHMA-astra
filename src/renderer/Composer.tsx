@@ -153,7 +153,7 @@ export function Composer({ place, busy }: Props) {
         <span className="grow" />
         {place.page === 'hub' && <Brain />}
         {place.page === 'hub' && (
-          <button type="button" className="call-button" data-tip="Talk to Brahma out loud" onClick={() => useBrahma.setState({ calling: 'open' })}>
+          <button type="button" className="call-button" aria-label="Call Brahma" data-tip="Talk to Brahma out loud" onClick={() => useBrahma.setState({ calling: 'open' })}>
             <AudioLines size={18} />
             <span>Call Brahma</span>
           </button>

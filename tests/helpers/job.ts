@@ -12,6 +12,12 @@ export async function program(body: string): Promise<string> {
   const lines = "import { createInterface } from 'node:readline';\nconst lines = createInterface({ input: process.stdin });\n";
   const send = 'const send = (message) => process.stdout.write(`${JSON.stringify(message)}\\n`);\n';
   await writeFile(file, `#!${process.execPath}\n${lines}${send}${body}`);
+  if (process.platform === 'win32') {
+    // There, npm puts a launcher in front of every program it installs.
+    const launcher = file.replace('.mjs', '.cmd');
+    await writeFile(launcher, `@"${process.execPath}" "%~dp0agent.mjs" %*\r\n`);
+    return launcher;
+  }
   await chmod(file, 0o755);
   return file;
 }

@@ -1,0 +1,38 @@
+# Tests Brahma, builds the installer, installs it on a clean Windows PC and walks through it.
+# The installer and the pictures are kept with the run.
+name: Windows
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Brahma-Setup
+          path: dist/Brahma-Setup-*.exe
+      - name: Install it and walk through it
+        shell: pwsh
+        run: |
+          Start-Process (Get-Item dist/Brahma-Setup-*.exe) -ArgumentList /S -Wait
+          node tests/installed.mjs "$env:LOCALAPPDATA/Programs/brahma/Brahma.exe" pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Pictures
+          path: pictures

@@ -8,6 +8,7 @@ export default defineConfig({
   main: {
     resolve: { alias },
     build: {
+      license: { fileName: 'licences.md' },
       rollupOptions: {
         input: { index: 'src/main/index.ts', 'voice-engine': 'src/main/voice/engine.ts' },
         output: { entryFileNames: '[name].js' },
@@ -28,6 +29,10 @@ export default defineConfig({
     root: 'src/renderer',
     resolve: { alias },
     plugins: [react()],
-    build: { rollupOptions: { input: 'src/renderer/index.html' }, assetsInlineLimit: 0 },
+    build: {
+      license: { fileName: 'licences.md' },
+      rollupOptions: { input: 'src/renderer/index.html' },
+      assetsInlineLimit: 0,
+    },
   },
 });
