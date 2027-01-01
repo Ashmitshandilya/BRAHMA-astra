@@ -181,16 +181,18 @@ describe('a task', () => {
     expect(it_.messages(threadId)[0]!.text).toBe('Use /compare-options and/or your head.');
   });
 
-  it('opens the folder of a skill to the agent, and names files from the working folder when it asks', async () => {
+  it('opens the folder of a skill to the agent, and shows what it wants: a file by its place, a command word for word', async () => {
     const sketch = path.join(it_.root, 'sketch');
     await mkdir(sketch);
     await writeFile(path.join(sketch, 'SKILL.md'), '---\nname: sketch\ndescription: Draws things.\n---\nStart with shapes.md.');
     await writeFile(path.join(sketch, 'shapes.md'), 'Circles first.');
     const skill = await it_.api.importSkill(sketch);
     const command = await program(`
+      const wish = (id, tool_name, input) => send({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', tool_name, input } });
       lines.on('line', (line) => {
         const message = JSON.parse(line);
-        if (message.type === 'user') return send({ type: 'control_request', request_id: 'r', request: { subtype: 'can_use_tool', tool_name: 'Write', input: { file_path: process.cwd() + '/out/plan.md' } } });
+        if (message.type === 'user') return wish('file', 'Write', { file_path: process.cwd() + '/out/plan.md' });
+        if (message.response.request_id === 'file') return wish('run', 'Bash', { command: process.cwd() + '/go.sh https://example.com/a/../b' });
         const text = process.argv.join('|');
         send({ type: 'stream_event', event: { type: 'content_block_start', content_block: { type: 'text' } } });
         send({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } });
@@ -198,9 +200,13 @@ describe('a task', () => {
       });`);
     await it_.api.connectAgent('claude', { kind: 'claude-code', command });
     const { threadId } = await it_.api.send({ channel: 'claude', text: 'Use /sketch for the stand.' });
-    const approval = await it_.until(() => it_.core.approvals.list()[0]);
-    expect(approval).toMatchObject({ title: 'Claude wants to write a file', detail: path.join('out', 'plan.md') });
-    it_.api.answerApproval(approval.id, { optionId: 'allow' });
+    const asked = (title: string) => it_.until(() => it_.core.approvals.list().find((approval) => approval.title === title));
+    const file = await asked('Claude wants to write a file');
+    expect(file.detail).toBe(path.join('out', 'plan.md'));
+    it_.api.answerApproval(file.id, { optionId: 'allow' });
+    const run = await asked('Claude wants to run a command');
+    expect(run.detail).toMatch(/^(\/|[A-Z]:\\).+\/go\.sh https:\/\/example\.com\/a\/\.\.\/b$/);
+    it_.api.answerApproval(run.id, { optionId: 'allow' });
     const answer = await it_.until(() => it_.messages(threadId).find((said) => said.author === 'claude' && said.state === 'done'));
     expect(answer.text).toContain(`|--add-dir|${skill.path}`);
   });

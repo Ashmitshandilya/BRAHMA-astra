@@ -39,7 +39,7 @@ describe('Claude Code', () => {
     await expect(claudeCode.run(link('claude-code', { command }), allowed.job)).resolves.toEqual({ report: 'Done.', usage: { input: 7, output: 2 } });
     expect(allowed.text()).toBe('Writing it.\n\nDone.');
     expect(allowed.activity()).toEqual(['Writing brief.md [running]', 'Scout: Look around [running]', 'Writing brief.md [done]']);
-    expect(allowed.asks[0]).toMatchObject({ title: 'Agent wants to write a file', detail: '/w/brief.md', options: [{ id: 'allow' }, { id: 'always' }, { id: 'deny' }] });
+    expect(allowed.asks[0]).toMatchObject({ title: 'Agent wants to write a file', file: '/w/brief.md', options: [{ id: 'allow' }, { id: 'always' }, { id: 'deny' }] });
     expect(allowed.events).toContainEqual({ type: 'session', id: 's-1' });
 
     const denied = await job({}, {});

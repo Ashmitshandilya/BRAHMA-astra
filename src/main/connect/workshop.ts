@@ -56,7 +56,7 @@ export class Workshop {
   private async askToWrite(file: string): Promise<void> {
     const answer = await this.job.ask({
       title: `${this.name} wants to write a file`,
-      detail: path.join(this.job.folder, file),
+      file: path.resolve(this.job.folder, file),
       options: [ALLOW_ONCE, { id: 'always', label: 'Allow for this task', tone: 'always' }, DENY],
     });
     if (answer.optionId === 'always') this.mayWrite = true;

@@ -36,7 +36,10 @@ export type JobEvent =
 /** Something the agent needs its owner to decide. */
 export interface Ask {
   title: string;
+  /** Shown word for word, such as the command it wants to run. */
   detail?: string;
+  /** The whole path of the file it is about, if it is about one. */
+  file?: string;
   options: ApprovalOption[];
   questions?: AgentQuestion[];
 }

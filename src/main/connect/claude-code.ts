@@ -121,9 +121,10 @@ function asAsk(request: Permission, name: string): Ask {
   const always = request.permission_suggestions?.length
     ? [{ id: 'always', label: 'Allow for this conversation', tone: 'always' as const }]
     : [];
+  const file = request.input.file_path ?? request.input.notebook_path;
   return {
     title: `${name} ${wants[request.tool_name] ?? `wants to use ${request.display_name ?? request.tool_name}`}`,
-    detail: detail || label,
+    ...(typeof file === 'string' ? { file } : { detail: detail || label }),
     options: [ALLOW_ONCE, ...always, DENY],
   };
 }

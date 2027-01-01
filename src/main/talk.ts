@@ -1,10 +1,10 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import type { Access, Agent, Approval, Message, Problem, Thread } from '@shared/types';
+import type { Access, Agent, ApprovalAnswer, Message, Problem, Thread } from '@shared/types';
 import type { Registry } from './agents/registry';
 import type { Approvals } from './approvals';
 import { connectorFor } from './connect';
-import { DENY, type Job, type JobResult, opensFiles, toProblem, type Turn } from './connect/connector';
+import { type Ask, DENY, type Job, type JobResult, opensFiles, toProblem, type Turn } from './connect/connector';
 import { withFiles } from './given';
 import { demoReport, typeOut } from './head/demo';
 import type { Preferences } from './settings';
@@ -108,11 +108,8 @@ export class Talk {
     }
   }
 
-  /** What lies in the working folder is named from there, which is easier to read and to judge. */
-  private ask({ agent, thread, folder, signal }: Errand, ask: Omit<Approval, 'id' | 'at' | 'agentId' | 'threadId'>) {
-    // A file in the working folder is named from there. Anywhere else, the whole path is what matters.
-    const near = path.relative(folder, ask.detail ?? '');
-    const detail = near && !near.startsWith('..') && !path.isAbsolute(near) && path.isAbsolute(ask.detail!) ? near : ask.detail;
+  private ask({ agent, thread, folder, signal }: Errand, { file, ...ask }: Ask): Promise<ApprovalAnswer> {
+    const detail = file ? nameFrom(folder, file) : ask.detail;
     return this.approvals.ask({ ...ask, detail, agentId: agent.id, threadId: thread.id, missionId: thread.missionId }, signal);
   }
 
@@ -164,4 +161,10 @@ export class Talk {
     if (last && skills) last.text += `\n\n${skills}`;
     return turns;
   }
+}
+
+/** Names a file from the working folder, which is easier to read and to judge. A file anywhere else keeps its whole path. */
+function nameFrom(folder: string, file: string): string {
+  const near = path.relative(folder, file);
+  return near.startsWith('..') || path.isAbsolute(near) ? file : near;
 }

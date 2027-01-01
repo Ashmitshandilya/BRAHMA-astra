@@ -66,7 +66,7 @@ function answerApprovals(link: Link, job: Job): ApprovalHandler {
     if (job.thinkOnly || job.access === 'read') return { choiceId: refuse.choiceId };
     const answer = await job.ask({
       title: `${link.name} wants to ${subject.command ? 'run a command' : subject.path ? 'change a file' : `use ${request.toolName}`}`,
-      detail: subject.command ?? subject.path ?? subject.host ?? subject.target,
+      ...(subject.path && !subject.command ? { file: subject.path } : { detail: subject.command ?? subject.host ?? subject.target }),
       options: choices.map((choice) => ({
         id: choice.choiceId,
         label: choice.label,
