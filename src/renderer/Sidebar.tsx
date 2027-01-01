@@ -1,4 +1,4 @@
-import { BookOpen, Plus, Settings2 } from 'lucide-react';
+import { BookOpen, KeyRound, Plus, Settings2 } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { type Agent, HEAD } from '@shared/types';
 import { go, lights, type Place, stepOf, useBrahma, visit } from './state';
@@ -52,7 +52,7 @@ export function Sidebar() {
         {agents.map((agent) => (
           <Channel key={agent.id} agent={agent} here={place.page === 'agent' && place.id === agent.id} />
         ))}
-        <button type="button" className="channel add" aria-current={place.page === 'add'} onClick={() => go({ page: 'add' })}>
+        <button type="button" className="channel add" aria-current={place.page === 'add' && !place.keys} onClick={() => go({ page: 'add' })}>
           <span className="bud">
             <Plus size={16} />
           </span>
@@ -60,16 +60,17 @@ export function Sidebar() {
         </button>
       </div>
       <div className="side-foot">
-        <Corner place={{ page: 'library' }} here={place.page} icon={<BookOpen size={17} />} label="Skills and memory" />
-        <Corner place={{ page: 'settings' }} here={place.page} icon={<Settings2 size={17} />} label="Settings" />
+        <Corner place={{ page: 'add', keys: true }} here={place.page === 'add' && place.keys} icon={<KeyRound size={17} />} label="API keys" />
+        <Corner place={{ page: 'library' }} here={place.page === 'library'} icon={<BookOpen size={17} />} label="Skills and memory" />
+        <Corner place={{ page: 'settings' }} here={place.page === 'settings'} icon={<Settings2 size={17} />} label="Settings" />
       </div>
     </nav>
   );
 }
 
-function Corner({ place, here, icon, label }: { place: Place; here: string; icon: React.ReactNode; label: string }) {
+function Corner({ place, here, icon, label }: { place: Place; here?: boolean; icon: React.ReactNode; label: string }) {
   return (
-    <button type="button" className="corner" aria-current={place.page === here} onClick={() => go(place)}>
+    <button type="button" className="corner" aria-current={here} onClick={() => go(place)}>
       {icon}
       {label}
     </button>

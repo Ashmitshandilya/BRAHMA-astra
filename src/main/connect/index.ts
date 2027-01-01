@@ -11,6 +11,7 @@ import { openai } from './openai';
 /** A hand-off has no connector: its owner carries the brief over and brings the answer back. */
 const connectors: Record<Exclude<ConnectionKind, 'handoff'>, Connector> = {
   'claude-code': claudeCode,
+  'claude-code-key': claudeCode,
   'muse-code': museCode,
   acp: acpAgent,
   anthropic,

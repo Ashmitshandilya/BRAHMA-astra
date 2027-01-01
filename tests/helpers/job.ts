@@ -20,11 +20,13 @@ export async function program(body: string): Promise<string> {
   return file;
 }
 
+const WITH_KEY = new Set<ConnectionKind>(['openai', 'anthropic', 'claude-code-key']);
+
 export function link(kind: ConnectionKind, connection: Partial<Connection> = {}, key?: string): Link {
   return {
     name: 'Agent',
     connection: { kind, ...connection },
-    option: { kind, label: '', note: '', billing: 'free', keyUrl: kind === 'openai' || kind === 'anthropic' ? 'https://example.com' : undefined },
+    option: { kind, label: '', note: '', billing: 'free', keyUrl: WITH_KEY.has(kind) ? 'https://example.com' : undefined },
     key,
   };
 }

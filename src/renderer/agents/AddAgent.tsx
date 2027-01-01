@@ -2,10 +2,11 @@ import { ArrowRight } from 'lucide-react';
 import { type CSSProperties, useState } from 'react';
 import type { AgentDef } from '@shared/types';
 import { brahma } from '../bridge';
-import { attempt, useBrahma, visit } from '../state';
-import { Button } from '../ui/controls';
+import { attempt, go, tend, useBrahma, visit } from '../state';
+import { Button, Choice } from '../ui/controls';
 import { Medallion } from '../ui/Medallion';
 import { BILLING } from '../words';
+import { ApiKeys } from './ApiKeys';
 
 const isBlank = (def: AgentDef) => def.name === '';
 const HUES = ['#f2a7d8', '#9fe0a8', '#ffd08a', '#9ad5ff', '#c9b2ff', '#ffab9a'];
@@ -15,20 +16,61 @@ async function bringIn(def: AgentDef): Promise<void> {
   const agent = await attempt(brahma.addAgent(def));
   if (!agent) return;
   visit(agent.id);
-  useBrahma.setState({ tending: agent.id });
+  tend(agent.id);
 }
 
-/** The plug-in registry: more AIs to work with. */
-export function AddAgent() {
+/** More AIs to work with, and the place for everyone's API key. */
+export function AddAgent({ keys = false }: { keys?: boolean }) {
+  const [blank, setBlank] = useState<string>();
+  return (
+    <div className="page">
+      <h1>{keys ? 'API keys' : 'Add an AI'}</h1>
+      <p className="lead">
+        {keys
+          ? 'With a key, an AI works without a sign-in, and its provider bills you for what it uses. Keys stay on this PC, locked with your Windows sign-in.'
+          : 'Each one gets its own channel and its own star, and Brahma can give it work.'}
+      </p>
+      <Choice
+        label="What to add"
+        value={keys ? 'keys' : 'ais'}
+        options={[
+          { value: 'ais', label: 'AIs' },
+          { value: 'keys', label: 'API keys' },
+        ]}
+        onChange={(tab) => go({ page: 'add', keys: tab === 'keys' })}
+      />
+      {keys ? (
+        <>
+          <ApiKeys />
+          <p>
+            A key for something else?{' '}
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                setBlank('custom-service');
+                go({ page: 'add' });
+              }}
+            >
+              Add it with its address
+            </button>
+          </p>
+        </>
+      ) : (
+        <Registry blank={blank} onBlank={setBlank} />
+      )}
+    </div>
+  );
+}
+
+/** The plug-ins. A blank one takes anything that isn't on the list. */
+function Registry({ blank, onBlank }: { blank?: string; onBlank: (id: string | undefined) => void }) {
   const catalog = useBrahma((state) => state.catalog);
   const agents = useBrahma((state) => state.agents);
-  const [blank, setBlank] = useState<AgentDef>();
   const here = new Set(agents.map(({ id }) => id));
   const ready = catalog.filter((def) => !isBlank(def) && !here.has(def.id));
   return (
-    <div className="page">
-      <h1>Add an AI</h1>
-      <p className="lead">Each one gets its own channel and its own star, and Brahma can give it work.</p>
+    <>
       <ul className="registry">
         {ready.map((def) => (
           <li key={def.id} style={{ '--hue': def.hue } as CSSProperties}>
@@ -48,10 +90,10 @@ export function AddAgent() {
       <ul className="registry">
         {catalog.filter(isBlank).map((def) => {
           const service = def.options[0]!.kind === 'openai';
-          const open = blank?.id === def.id;
+          const open = blank === def.id;
           return (
             <li key={def.id}>
-              <button type="button" aria-expanded={open} onClick={() => setBlank(open ? undefined : def)}>
+              <button type="button" aria-expanded={open} onClick={() => onBlank(open ? undefined : def.id)}>
                 <Medallion agent={{ ...def, name: service ? 'S' : 'P' }} size={46} />
                 <span>
                   <b>{service ? 'A service or local server' : 'A program on this PC'}</b>
@@ -64,7 +106,7 @@ export function AddAgent() {
           );
         })}
       </ul>
-    </div>
+    </>
   );
 }
 
@@ -74,7 +116,7 @@ function Blank({ def, service, taken }: { def: AgentDef; service: boolean; taken
   const [role, setRole] = useState('');
   const [strengths, setStrengths] = useState('');
   const [where, setWhere] = useState('');
-  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const id = name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
   const add = () => {
     const [command, ...args] = where.match(/"[^"]+"|\S+/g)?.map((part) => part.replace(/^"|"$/g, '')) ?? [];
     const option = { ...def.options[0]!, label: service ? 'Service' : 'Program on this PC', ...(service ? { baseUrl: where.trim() } : { command, args }) };

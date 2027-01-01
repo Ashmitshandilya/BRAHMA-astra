@@ -3,19 +3,20 @@ import { type CSSProperties, useState } from 'react';
 import type { Access, Agent, Connection, ConnectionKind, ConnectionOption, ModelInfo, SetupStep, TeamMember } from '@shared/types';
 import { brahma } from '../bridge';
 import { baseName } from '../Composer';
-import { attempt, tell, useAgent, useBrahma } from '../state';
+import { attempt, connect, useAgent, useBrahma } from '../state';
 import { Button, Choice, Field, IconButton, Switch, useCopy } from '../ui/controls';
 import { Medallion } from '../ui/Medallion';
 import { Item, Menu } from '../ui/Menu';
 import { ask } from '../ui/Question';
 import { Sheet } from '../ui/Sheet';
 import { BILLING } from '../words';
+import { KeyField } from './KeyField';
 
 /** Agents that answer in words only have no use for a folder or for rules about files. */
 const TEXT_ONLY = new Set<ConnectionKind>(['openai', 'ollama', 'handoff']);
 
 /** One agent's setup: how Brahma reaches it, and what it may do. */
-export function Tending({ id }: { id: string }) {
+export function Tending({ id, kind }: { id: string; kind?: ConnectionKind }) {
   const agent = useAgent(id);
   if (!agent) return null;
   const { connection, plugin, team } = agent;
@@ -35,7 +36,7 @@ export function Tending({ id }: { id: string }) {
             <p>{agent.blurb || agent.role}</p>
           </div>
         </header>
-        <Connect agent={agent} />
+        <Connect agent={agent} asked={kind} />
         {connection && connection.kind !== 'handoff' && <Model agent={agent} connection={connection} />}
         {handsOn && <Rules agent={agent} />}
         <section>
@@ -68,29 +69,28 @@ export function Tending({ id }: { id: string }) {
 }
 
 /** The ways to reach an agent, and whatever the chosen one needs to know. */
-function Connect({ agent }: { agent: Agent }) {
-  const { options, connection, found, health, hasKey, id } = agent;
-  const [kind, setKind] = useState(connection?.kind ?? found ?? options[0]!.kind);
+function Connect({ agent, asked }: { agent: Agent; asked?: ConnectionKind }) {
+  const { options, connection, found, health, keyEnd, id } = agent;
+  const [kind, setKind] = useState(asked ?? connection?.kind ?? found ?? options[0]!.kind);
   const option = options.find((one) => one.kind === kind)!;
   const same = connection?.kind === kind;
-  const [address, setAddress] = useState(connection?.baseUrl ?? option.baseUrl ?? '');
-  const [key, setKey] = useState('');
+  const addressOf = (one: ConnectionOption) => (one.kind === connection?.kind ? connection.baseUrl : undefined) ?? one.baseUrl ?? '';
+  const [address, setAddress] = useState(addressOf(option));
+  const [key, setKey] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const needsKey = option.keyUrl !== undefined;
-  const missingKey = needsKey && !key && !(same && hasKey) && option.keyUrl !== '';
+  const complete = (!option.keyUrl || key || keyEnd !== undefined) && (!option.asksForUrl || address.trim());
 
   const choose = (next: ConnectionOption) => {
     setKind(next.kind);
-    setAddress(next.baseUrl ?? '');
-    setKey('');
+    setAddress(addressOf(next));
+    setKey(undefined);
   };
-  const connect = async () => {
+  const save = async () => {
+    if (busy || !complete) return;
     setBusy(true);
-    const wanted: Connection = { ...(same ? connection : undefined), kind, ...(option.asksForUrl && { baseUrl: address.trim() }) };
-    const now = await attempt(brahma.connectAgent(id, wanted, key || undefined));
+    const now = await connect(agent, { ...(same && connection), kind, ...(option.asksForUrl && { baseUrl: address.trim() }) }, key);
     setBusy(false);
-    setKey('');
-    if (now?.health.state === 'ready') tell({ title: `${agent.name} is connected`, fix: now.health.detail, tone: 'good' });
+    if (now) setKey(undefined);
   };
   const showSetup = option.setup && found !== kind && !(same && health.state === 'ready');
   return (
@@ -114,17 +114,10 @@ function Connect({ agent }: { agent: Agent }) {
           <input className="field" type="text" spellCheck={false} placeholder="http://192.168.1.20:11434" value={address} onChange={(event) => setAddress(event.target.value)} />
         </label>
       )}
-      {needsKey && (
-        <label className="labelled">
-          {option.keyUrl ? 'Key' : 'Key, if it needs one'}
-          <input
-            className="field"
-            type="password"
-            autoComplete="off"
-            placeholder={same && hasKey ? 'Saved. Type a new one to replace it.' : ''}
-            value={key}
-            onChange={(event) => setKey(event.target.value)}
-          />
+      {option.keyUrl !== undefined && (
+        <div className="labelled">
+          {option.keyUrl ? 'API key' : 'API key, if it needs one'}
+          <KeyField agent={agent} typed={key} onType={setKey} onEnter={() => void save()} />
           <small>
             Kept on this PC, locked with your Windows sign-in.{' '}
             {option.keyUrl && (
@@ -133,7 +126,7 @@ function Connect({ agent }: { agent: Agent }) {
               </button>
             )}
           </small>
-        </label>
+        </div>
       )}
       {showSetup && <Steps steps={option.setup!} />}
       {same && (
@@ -143,7 +136,7 @@ function Connect({ agent }: { agent: Agent }) {
       )}
       <div className="row">
         {(!same || key || health.state !== 'ready' || (option.asksForUrl && address !== connection?.baseUrl)) && (
-          <Button look="main" disabled={busy || missingKey || (option.asksForUrl && !address.trim())} onClick={() => void connect()}>
+          <Button look="main" disabled={busy || !complete} onClick={() => void save()}>
             {busy ? 'Connecting…' : same ? 'Connect again' : 'Connect'}
           </Button>
         )}

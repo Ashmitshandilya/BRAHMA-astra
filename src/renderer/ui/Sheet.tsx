@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
+import { Notices } from '../Notices';
 import { IconButton } from './controls';
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   children: ReactNode;
 }
 
-/** A panel over everything else. The rest of the window waits until it is closed. */
+/** A panel over everything else. The rest of the window waits until it is closed, so what there is to say is said in here too. */
 export function Sheet({ label, at = 'side', onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current!.showModal(), []);
@@ -31,6 +32,7 @@ export function Sheet({ label, at = 'side', onClose, children }: Props) {
         )}
         {children}
       </div>
+      {at === 'side' && <Notices />}
     </dialog>
   );
 }

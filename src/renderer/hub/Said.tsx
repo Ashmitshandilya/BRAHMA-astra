@@ -2,7 +2,7 @@ import { Check, ChevronRight, CircleAlert, Copy, FileText, Globe, NotebookPen, P
 import { type CSSProperties, memo, type ReactNode } from 'react';
 import type { Activity, ActivityKind, Message, Problem } from '@shared/types';
 import { brahma } from '../bridge';
-import { attempt, go, say, useAgent, useBrahma, useMission } from '../state';
+import { attempt, go, say, tend, useAgent, useBrahma, useMission } from '../state';
 import { Button, IconButton, useCopy } from '../ui/controls';
 import { Elapsed } from '../ui/Elapsed';
 import { Logo } from '../ui/Logo';
@@ -170,7 +170,7 @@ function Trouble({ problem, message, latest }: { problem: Problem; message: Mess
   const again = latest || message.digest || message.skillDraft !== undefined;
   const mend = () => {
     if (action === 'brain') go({ page: 'settings' });
-    else useBrahma.setState({ tending: message.author === 'brahma' ? brainAgent || 'claude' : message.author });
+    else tend(message.author === 'brahma' ? brainAgent || 'claude' : message.author);
   };
   return (
     <div className="trouble">

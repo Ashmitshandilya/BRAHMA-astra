@@ -91,6 +91,19 @@ describe('Claude Code', () => {
     await expect(claudeCode.run(link('claude-code', { command: '/nowhere' }), work)).rejects.toMatchObject({ problem: { title: 'Claude Code isn’t installed on this PC' } });
   });
 
+  it('works with a key instead of a sign-in, and says what is wrong with the key', async () => {
+    const command = await program(`${answer} lines.on('line', () => done(String(process.env.ANTHROPIC_API_KEY)));`);
+    const { job: work } = await job();
+    expect((await claudeCode.run(link('claude-code-key', { command }, 'k-1'), work)).report).toBe('k-1');
+    expect((await claudeCode.run(link('claude-code', { command }), work)).report).not.toBe('k-1');
+    const failing = async (result: string) => {
+      const broken = await program(`lines.on('line', () => send({ type: 'result', subtype: 'success', is_error: true, result: '${result}' }));`);
+      return claudeCode.run(link('claude-code-key', { command: broken }, 'k-1'), work);
+    };
+    await expect(failing('Invalid API key · Fix external API key')).rejects.toMatchObject({ problem: { title: 'Agent didn’t accept the key' } });
+    await expect(failing('Credit balance is too low')).rejects.toMatchObject({ problem: { title: 'The Agent account has no credit left' } });
+  });
+
   it('stops when told to', async () => {
     const command = await program(`lines.on('line', () => send({ type: 'system', subtype: 'init', session_id: 's', model: 'm' }));`);
     const { job: work, stop, events } = await job();

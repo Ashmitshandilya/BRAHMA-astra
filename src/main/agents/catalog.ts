@@ -1,6 +1,11 @@
-import type { AgentDef, ConnectionOption, TeamMember } from '@shared/types';
+import type { AgentDef, ConnectionOption, SetupStep, TeamMember } from '@shared/types';
 
 /* Ways to connect that more than one agent can use. */
+
+const installClaudeCode: SetupStep = {
+  text: 'Install Claude Code. Paste this into PowerShell:',
+  command: 'irm https://claude.ai/install.ps1 | iex',
+};
 
 const claudeCode: ConnectionOption = {
   kind: 'claude-code',
@@ -8,18 +13,27 @@ const claudeCode: ConnectionOption = {
   note: 'Uses the Claude sign-in you already have in Claude Code. Brahma never sees it.',
   billing: 'plan',
   command: 'claude',
-  setup: [
-    { text: 'Install Claude Code. Paste this into PowerShell:', command: 'irm https://claude.ai/install.ps1 | iex' },
-    { text: 'Sign in:', command: 'claude auth login' },
-  ],
+  setup: [installClaudeCode, { text: 'Sign in:', command: 'claude auth login' }],
+};
+
+const ANTHROPIC_KEYS = 'https://platform.claude.com/keys/api-keys';
+
+const claudeCodeKey: ConnectionOption = {
+  kind: 'claude-code-key',
+  label: 'Anthropic API key',
+  note: 'Claude Code on this PC works with your key instead of your plan. Billed per use to your Claude Console account.',
+  billing: 'per-use',
+  command: 'claude',
+  keyUrl: ANTHROPIC_KEYS,
+  setup: [installClaudeCode],
 };
 
 const anthropic: ConnectionOption = {
   kind: 'anthropic',
   label: 'Anthropic API key',
-  note: 'Billed per use to your Claude Console account.',
+  note: 'Nothing to install. Billed per use to your Claude Console account.',
   billing: 'per-use',
-  keyUrl: 'https://platform.claude.com/settings/keys',
+  keyUrl: ANTHROPIC_KEYS,
 };
 
 const codex: ConnectionOption = {
@@ -51,13 +65,14 @@ const ollama: ConnectionOption = {
   ],
 };
 
-const openaiCompatible = (label: string, baseUrl: string, keyUrl: string): ConnectionOption => ({
+const openaiCompatible = (label: string, baseUrl: string, keyUrl: string, model?: string): ConnectionOption => ({
   kind: 'openai',
   label,
   note: 'Billed per use by the provider.',
   billing: 'per-use',
   baseUrl,
   keyUrl,
+  model,
 });
 
 /* Claude's own team. The owner can change it. */
@@ -130,7 +145,7 @@ export const AGENTS: AgentDef[] = [
       'Software in an existing project folder: reading a codebase, fixing bugs, adding features, running tests and commands.',
     mark: 'prompt',
     hue: '#ff8f80',
-    options: [claudeCode],
+    options: [claudeCode, claudeCodeKey],
     heardAs: ['cloud code', 'clod code', 'claude coat'],
   },
   {
@@ -157,7 +172,7 @@ export const AGENTS: AgentDef[] = [
           { text: 'Open it once and sign in when it asks:', command: 'muse' },
         ],
       },
-      openaiCompatible('Meta API key', 'https://api.meta.ai/v1', 'https://dev.meta.ai'),
+      openaiCompatible('Meta API key', 'https://api.meta.ai/v1', 'https://dev.meta.ai', 'muse-spark-1.3'),
     ],
     heardAs: ['mousse', 'moose', 'mews'],
   },
@@ -169,7 +184,10 @@ export const AGENTS: AgentDef[] = [
     strengths: 'A capable all-rounder for writing, analysis and a second opinion.',
     mark: 'ring',
     hue: '#bfe3dc',
-    options: [codex, openaiCompatible('OpenAI API key', 'https://api.openai.com/v1', 'https://platform.openai.com/api-keys')],
+    options: [
+      codex,
+      openaiCompatible('OpenAI API key', 'https://api.openai.com/v1', 'https://platform.openai.com/api-keys', 'gpt-6.2-sol'),
+    ],
     heardAs: ['chat gpt', 'chat g p t', 'chat gbt'],
   },
 ];
@@ -209,7 +227,14 @@ export const PLUGINS: AgentDef[] = [
     strengths: 'Step-by-step reasoning, maths and code review at low cost.',
     mark: 'depths',
     hue: '#7ea2ff',
-    options: [openaiCompatible('DeepSeek API key', 'https://api.deepseek.com', 'https://platform.deepseek.com/api_keys')],
+    options: [
+      openaiCompatible(
+        'DeepSeek API key',
+        'https://api.deepseek.com',
+        'https://platform.deepseek.com/api_keys',
+        'deepseek-flash',
+      ),
+    ],
     plugin: true,
   },
   {
@@ -220,18 +245,29 @@ export const PLUGINS: AgentDef[] = [
     strengths: 'General questions and a different point of view.',
     mark: 'flint',
     hue: '#e6ddd0',
-    options: [openaiCompatible('xAI API key', 'https://api.x.ai/v1', 'https://console.x.ai')],
+    options: [
+      openaiCompatible('xAI API key', 'https://api.grok.com/v1', 'https://console.x.ai/team/default/api-keys', 'grok-4.7'),
+    ],
     plugin: true,
   },
   {
     id: 'gemini',
-    name: 'Gemini CLI',
+    name: 'Gemini',
     role: 'Researcher',
-    blurb: 'Google’s command-line agent, if it is installed on this PC.',
+    blurb: 'Google’s model, with an API key or through the Gemini CLI on this PC.',
     strengths: 'Reading long documents and general research.',
     mark: '',
     hue: '#a9c4ff',
     options: [
+      {
+        ...openaiCompatible(
+          'Gemini API key',
+          'https://generativelanguage.googleapis.com/v1beta/openai',
+          'https://aistudio.google.com/apikey',
+          'gemini-flash-latest',
+        ),
+        note: 'Google lets you use some models free within limits, and then uses what you send to improve its products. On its paid plan it doesn’t, and you are billed per use.',
+      },
       acp('Gemini CLI on this PC', 'gemini', ['--acp'], [
         { text: 'Install it with Node.js:', command: 'npm install -g @google/gemini-cli' },
         { text: 'Open it once and sign in:', command: 'gemini' },

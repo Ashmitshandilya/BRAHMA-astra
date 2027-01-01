@@ -67,7 +67,7 @@ function Meet() {
       <p>
         {found.length
           ? 'Brahma found these signed in. It starts them for you and uses the plan you already have. It never sees your sign-in.'
-          : 'None of them is connected yet. You can look around in demo mode, and connect the first one whenever you like.'}
+          : 'None of them is connected yet. You can look around in demo mode, and connect the first one whenever you like, with a sign-in or an API key.'}
       </p>
       <ul className="meet">
         {(found.length ? found : agents).map((agent, i) => (

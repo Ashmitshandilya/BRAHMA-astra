@@ -44,9 +44,31 @@ describe('a service that speaks the OpenAI format', () => {
     expect(service.asks[1]!.model).toBe('mine');
   });
 
+  it('prefers the provider’s everyday model, as long as the key has it', async () => {
+    const { service, baseUrl } = await start(() => 'Yes.');
+    const { job: work } = await job();
+    const usual = (model: string) => {
+      const way = link('openai', { baseUrl }, 'k');
+      return openai.run({ ...way, option: { ...way.option, model } }, work);
+    };
+    await usual('old');
+    await usual('retired');
+    expect(service.asks.map(({ model }) => model)).toEqual(['old', 'new']);
+  });
+
+  it('knows Google’s models by their short names', async () => {
+    const list = { data: [{ id: 'models/gemini-flash-latest' }, { id: 'models/gemini-live' }, { id: 'models/veo-4' }] };
+    const baseUrl = await serve(() => ({ text: JSON.stringify(list) }));
+    expect(await openai.models(link('openai', { baseUrl }, 'k'))).toEqual([{ id: 'gemini-flash-latest', label: 'gemini-flash-latest' }]);
+  });
+
   it.each([
     [401, 'bad', 'didn’t accept the key', 'connect'],
+    [400, 'Incorrect API key provided.', 'didn’t accept the key', 'connect'],
     [402, 'pay', 'no credit left', 'connect'],
+    [403, 'Your team doesn’t have any credits yet.', 'no credit left', 'connect'],
+    [429, 'You exceeded your current quota, please check your plan and billing details.', 'no credit left', 'connect'],
+    [429, 'You exceeded your current quota, please check your plan and billing details. Please retry in 36.7s.', 'over its limit', 'retry'],
     [429, 'You exceeded your current quota: insufficient_quota', 'no credit left', 'connect'],
     [429, 'slow down', 'busy or over its limit', 'retry'],
     [500, 'oops', 'sent back an error', 'retry'],
@@ -54,6 +76,12 @@ describe('a service that speaks the OpenAI format', () => {
     const { baseUrl } = await start(() => ({ status, message }));
     const { job: work } = await job();
     await expect(openai.run(link('openai', { baseUrl }, 'k'), work)).rejects.toMatchObject({ problem: { title: expect.stringContaining(title), action } });
+  });
+
+  it('reads an error that comes as a list, the way Google sends it', async () => {
+    const text = JSON.stringify([{ error: { code: 400, message: 'Please pass a valid API key', status: 'INVALID_ARGUMENT' } }]);
+    const baseUrl = await serve(() => ({ status: 400, text }));
+    expect(await openai.check(link('openai', { baseUrl }, 'k'))).toMatchObject({ state: 'needs-key' });
   });
 
   it('asks for a key before it tries', async () => {

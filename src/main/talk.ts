@@ -4,7 +4,7 @@ import type { Access, Agent, ApprovalAnswer, Message, Problem, Thread } from '@s
 import type { Registry } from './agents/registry';
 import type { Approvals } from './approvals';
 import { connectorFor } from './connect';
-import { type Ask, DENY, type Job, type JobResult, opensFiles, toProblem, type Turn } from './connect/connector';
+import { type Ask, DENY, isClaudeCode, type Job, type JobResult, opensFiles, toProblem, type Turn } from './connect/connector';
 import { withFiles } from './given';
 import { demoReport, typeOut } from './head/demo';
 import type { Preferences } from './settings';
@@ -86,7 +86,7 @@ export class Talk {
       reads: [...errand.reads, ...this.skills.foldersOf(this.skills.askedFor(turns.at(-1)!.text))],
       access: await this.accessFor(errand),
       team,
-      pluginFolder: link.connection.kind === 'claude-code' ? await this.skills.pluginFor(team) : undefined,
+      pluginFolder: isClaudeCode(link.connection) ? await this.skills.pluginFor(team) : undefined,
       inProject: errand.ownFolder && (await this.trusts(errand)),
       thinkOnly: false,
       signal,

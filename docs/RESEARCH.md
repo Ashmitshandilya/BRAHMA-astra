@@ -74,10 +74,11 @@ What was studied before Brahma was planned, what it taught, and the feature list
 | Agent | Connection | Notes |
 | --- | --- | --- |
 | Claude, Claude Code | The installed `claude` command, signed in by its owner | Streaming JSON with live permission requests. Brahma never sees or stores the sign-in. [Headless docs](https://code.claude.com/docs/en/headless), [terms](https://code.claude.com/docs/en/legal-and-compliance) |
-| Claude | Anthropic API key | Billed per use |
+| Claude, Claude Code | Anthropic API key | Billed per use. Claude Code takes it from its environment |
 | Claude Duet | Hand-off only | Duet has no public API or intake for other programs, so Brahma writes the brief, copies it and opens Duet. The reply is pasted back |
 | Muse | Muse Code on the PC, or a Meta API key | `@muse-code/sdk` talks to the installed `muse` command |
 | ChatGPT | Codex on the PC, or an OpenAI API key | `codex exec --json` |
+| DeepSeek, Grok, Gemini | API key | All three speak the OpenAI format. They turn a wrong key away with different codes, so Brahma reads the words too |
 | Gemma and others | Ollama, on this PC or a home server | Free. The default context window is small, so Brahma asks for a larger one |
 | Any other agent | [Agent Client Protocol](https://agentclientprotocol.com) | For example Gemini CLI, OpenCode, Copilot CLI |
 

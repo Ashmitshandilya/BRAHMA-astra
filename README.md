@@ -21,11 +21,12 @@ Needs Windows 10 or 11, 64-bit. If the living picture is too much for the graphi
 
 Nothing is connected at the start, so Brahma plays tasks through in demo mode and says so. To make it real:
 
-1. **Claude.** If Claude Code is installed and signed in on the PC, Brahma finds it and offers to use it, with the plan you already have. If not, open Claude's channel: the two steps are there, ready to copy. An Anthropic API key works too, and is billed per use.
-2. **Muse, ChatGPT.** The same: the program you are signed in to, or a key. ChatGPT starts on the bench and gets no work until you take it off.
+1. **Claude.** If Claude Code is installed and signed in on the PC, Brahma finds it and offers to use it, with the plan you already have. If not, open Claude's channel: the two steps are there, ready to copy.
+2. **Muse, ChatGPT.** The same, with the program you are signed in to. ChatGPT starts on the bench and gets no work until you take it off.
 3. **Claude Duet** doesn't accept work from other programs. Brahma writes the brief, opens Duet, and you paste the answer back.
-4. **More AIs.** "Add an AI" has DeepSeek, Grok, Gemini CLI, OpenCode, and Gemma through Ollama, on this PC or on a home server. It also takes any service in the OpenAI format and any program that speaks the Agent Client Protocol.
-5. **The voice.** Press the call button once to download it, 287 MB. Listening and speaking then happen on the PC, free.
+4. **API keys.** Instead of a sign-in, an AI can work with a key of its own. Each has its place under "API keys" in the sidebar, and in its channel. Brahma tries a key before it keeps it. After that it shows only the last four characters.
+5. **More AIs.** "Add an AI" has DeepSeek, Grok, Gemini, OpenCode, and Gemma through Ollama, on this PC or on a home server. It also takes any service in the OpenAI format and any program that speaks the Agent Client Protocol.
+6. **The voice.** Press the call button once to download it, 287 MB. Listening and speaking then happen on the PC, free.
 
 Which AI Brahma itself thinks with is a setting. So is whether it asks before work starts.
 
@@ -42,7 +43,7 @@ Brahma is free and has no account of its own. What you connect is billed by whoe
 | What agents make | `Documents\Brahma`, a folder for each task |
 | Conversations, skills, keys, voice | `%APPDATA%\Brahma` |
 
-Brahma keeps everything on the PC. What you give an agent goes to the service that runs it, and only there. Uninstalling leaves both folders, so delete them if you want nothing left.
+Brahma keeps everything on the PC, and Windows encrypts the keys for your account. What you give an agent goes to the service that runs it, and only there. Uninstalling leaves both folders, so delete them if you want nothing left.
 
 ## Build it yourself
 

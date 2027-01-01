@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { ActivityKind, AgentQuestion, ApprovalAnswer, Health, ModelInfo } from '@shared/types';
 import { capture, eachMessage, endTree, findProgram, start } from '../programs';
+import { anthropic } from './anthropic';
 import {
   ALLOW_ONCE,
   type Ask,
@@ -16,10 +17,12 @@ import {
   oneLine,
   Trouble,
 } from './connector';
+import { serviceTrouble } from './http';
 
 /*
  * Drives the owner's own, unmodified Claude Code through its documented headless mode.
  * The sign-in stays inside Claude Code: Brahma starts the program and talks to it in JSON lines.
+ * With an API key, the key goes in through the environment, as Claude Code's documentation describes.
  */
 
 type Json = Record<string, unknown>;
@@ -46,6 +49,8 @@ async function claudeProgram(link: Link): Promise<string> {
   }
   return program;
 }
+
+const surroundings = ({ key }: Link) => (key ? { env: { ...process.env, ANTHROPIC_API_KEY: key } } : undefined);
 
 /** What a tool call looks like to someone who doesn't write code. */
 function describe(tool: string, input: Json): { kind: ActivityKind; label: string; detail?: string } {
@@ -141,15 +146,18 @@ function asReply(request: Permission, answer: ApprovalAnswer): Json {
 }
 
 /** Turns Claude Code's error text into something its owner can act on. */
-function explain(text: string): Trouble {
-  if (/log ?in|authenticat|oauth|api key/i.test(text)) {
+function explain(text: string, { key, name }: Link): Trouble {
+  const refused = /log ?in|authenticat|oauth|api key/i.test(text);
+  const limited = /usage limit|rate.?limit|limit reached|429/i.test(text);
+  if (key && (refused || limited || /credit/i.test(text))) return serviceTrouble(refused ? 401 : limited ? 429 : 402, text, name);
+  if (refused) {
     return new Trouble({
       title: 'Claude Code is signed out',
       fix: 'Open a terminal, run “claude auth login”, then try again.',
       action: 'connect',
     });
   }
-  if (/usage limit|rate.?limit|limit reached|429/i.test(text)) {
+  if (limited) {
     return new Trouble({
       title: 'Your Claude plan has reached its limit for now',
       fix: oneLine(text, 200),
@@ -193,7 +201,7 @@ async function run(link: Link, job: Job): Promise<JobResult> {
 
 function converse(program: string, args: string[], link: Link, job: Job): Promise<JobResult> {
   return new Promise((resolve, reject) => {
-    const child = start(program, args, { cwd: job.folder, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = start(program, args, { cwd: job.folder, stdio: ['pipe', 'pipe', 'pipe'], ...surroundings(link) });
     const send = (message: Json) => child.stdin?.write(`${JSON.stringify(message)}\n`);
     const tools = new Map<string, ReturnType<typeof describe>>();
     let needsGap = false;
@@ -255,7 +263,7 @@ function converse(program: string, args: string[], link: Link, job: Job): Promis
       const text = typeof result.result === 'string' ? result.result : '';
       if (result.is_error || result.subtype !== 'success') {
         const errors = (result.errors as string[] | undefined)?.join(' ');
-        return settle(() => reject(explain(text || errors || String(result.subtype))));
+        return settle(() => reject(explain(text || errors || String(result.subtype), link)));
       }
       const usage = result.usage as Record<string, number> | undefined;
       const input =
@@ -280,9 +288,9 @@ function converse(program: string, args: string[], link: Link, job: Job): Promis
     });
     child.stderr?.on('data', (data) => (complaints = (complaints + data).slice(-2000)));
     child.stdin?.on('error', () => undefined); // The program closed first. The exit handler explains why.
-    child.on('error', (error) => settle(() => reject(explain(error.message))));
+    child.on('error', (error) => settle(() => reject(explain(error.message, link))));
     child.on('close', (code) =>
-      settle(() => reject(explain(complaints || `It closed without an answer (code ${code}).`))),
+      settle(() => reject(explain(complaints || `It closed without an answer (code ${code}).`, link))),
     );
 
     const said = job.session ? job.turns.at(-1)!.text : asTranscript(job.turns, link.name);
@@ -294,6 +302,7 @@ function converse(program: string, args: string[], link: Link, job: Job): Promis
 async function check(link: Link): Promise<Health> {
   const program = await findProgram(link.connection.command || link.option.command || 'claude');
   if (!program) return { state: 'missing', detail: 'Claude Code isn’t installed on this PC.' };
+  if (link.option.keyUrl) return anthropic.check(link);
   const { out } = await capture(program, ['auth', 'status']);
   let status: { loggedIn?: boolean; authMethod?: string };
   try {
@@ -314,6 +323,7 @@ async function models(link: Link): Promise<ModelInfo[]> {
   const child = start(program, [...args, '--tools', '', '--setting-sources', ''], {
     cwd: tmpdir(),
     stdio: ['pipe', 'pipe', 'ignore'],
+    ...surroundings(link),
   });
   const timer = setTimeout(() => endTree(child), 15_000);
   return new Promise((resolve, reject) => {

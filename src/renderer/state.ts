@@ -2,9 +2,12 @@ import { create } from 'zustand';
 import type {
   Activity,
   Agent,
+  AgentDef,
   Attachment,
   Bootstrap,
   BrahmaEvent,
+  Connection,
+  ConnectionKind,
   Message,
   Mission,
   Problem,
@@ -18,7 +21,8 @@ import { brahma, Failure } from './bridge';
 export type Place =
   | { page: 'hub'; threadId?: string }
   | { page: 'agent'; id: string; threadId?: string }
-  | { page: 'add' | 'library' | 'settings' };
+  | { page: 'add'; keys?: boolean }
+  | { page: 'library' | 'settings' };
 
 export interface Draft {
   text: string;
@@ -45,8 +49,8 @@ interface State extends Bootstrap {
   named: string[];
   /** A call with Brahma: filling the window, or small while its owner looks around. */
   calling?: 'open' | 'small';
-  /** The agent whose connection is open for changes. */
-  tending?: string;
+  /** The agent whose setup is open, and the way to connect it that was asked for. */
+  tending?: { id: string; kind?: ConnectionKind };
   /** The report that is open. */
   reading?: { missionId: string; stepId: string };
   notices: Notice[];
@@ -227,6 +231,18 @@ export async function open(threadId: string): Promise<void> {
 /** Opens an agent's channel at its newest conversation. */
 export function visit(id: string): void {
   go({ page: 'agent', id, threadId: now().threads.find(({ channel }) => channel === id)?.id });
+}
+
+/* ---------- Looking after agents ---------- */
+
+/** Opens an agent's setup. */
+export const tend = (id: string, kind?: ConnectionKind): void => change({ tending: { id, kind } });
+
+/** Connects an agent, and says so once it works. */
+export async function connect({ id, name }: AgentDef, connection: Connection, key?: string): Promise<Agent | undefined> {
+  const agent = await attempt(brahma.connectAgent(id, connection, key));
+  if (agent?.health.state === 'ready') tell({ title: `${name} is connected`, fix: agent.health.detail, tone: 'good' });
+  return agent;
 }
 
 /* ---------- Saying things ---------- */

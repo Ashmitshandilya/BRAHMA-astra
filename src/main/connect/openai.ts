@@ -2,7 +2,7 @@ import type { Health, ModelInfo } from '@shared/types';
 import { type Connector, type Job, type JobResult, type Link, Trouble } from './connector';
 import { request, serverEvents } from './http';
 
-/* Any service that speaks OpenAI's chat format: OpenAI, Meta, DeepSeek, xAI, LM Studio and many more. */
+/* Any service that speaks OpenAI's chat format: OpenAI, Meta, Google, DeepSeek, xAI, LM Studio and many more. */
 
 interface Chunk {
   model?: string;
@@ -11,7 +11,8 @@ interface Chunk {
   error?: { message?: string };
 }
 
-const NOT_FOR_CHAT = /embed|tts|whisper|transcri|audio|realtime|image|dall|video|sora|moderation|rerank|guard|instruct/i;
+const NOT_FOR_CHAT =
+  /embed|tts|whisper|transcri|audio|realtime|\blive\b|image|dall|video|sora|veo|lyria|moderation|rerank|guard|instruct|research|robotics/i;
 
 function base(link: Link): string {
   const url = (link.connection.baseUrl || link.option.baseUrl || '').replace(/\/+$/, '');
@@ -31,7 +32,16 @@ async function models(link: Link): Promise<ModelInfo[]> {
   return data
     .filter((model) => !NOT_FOR_CHAT.test(model.id))
     .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))
-    .map((model) => ({ id: model.id, label: model.id }));
+    .map((model) => model.id.replace(/^models\//, ''))
+    .map((id) => ({ id, label: id }));
+}
+
+/** The provider's everyday model. If this key doesn't have it, or it was retired, the newest one. */
+async function usualModel(link: Link): Promise<string> {
+  const list = await models(link);
+  const choice = list.find(({ id }) => id === link.option.model) ?? list[0];
+  if (!choice) throw new Trouble({ title: `${link.name} offers no models`, fix: 'Check the address and key.', action: 'connect' });
+  return choice.id;
 }
 
 async function check(link: Link): Promise<Health> {
@@ -47,8 +57,7 @@ async function check(link: Link): Promise<Health> {
 }
 
 async function run(link: Link, job: Job): Promise<JobResult> {
-  const model = link.connection.model || (await models(link))[0]?.id;
-  if (!model) throw new Trouble({ title: `${link.name} offers no models`, fix: 'Check the address and key.', action: 'connect' });
+  const model = link.connection.model || (await usualModel(link));
   const body = {
     model,
     stream: true,

@@ -7,6 +7,7 @@ export const HEAD = 'brahma';
 
 export type ConnectionKind =
   | 'claude-code'
+  | 'claude-code-key'
   | 'anthropic'
   | 'openai'
   | 'codex'
@@ -31,9 +32,11 @@ export interface ConnectionOption {
   /** Program and arguments for agents that run on this PC. */
   command?: string;
   args?: string[];
+  /** The model to use as long as its owner hasn't chosen one. */
+  model?: string;
   /** Page that opens for a hand-off. */
   openUrl?: string;
-  /** Page where a key can be made. */
+  /** Page where a key can be made. Empty when a key is possible but not needed. Only ways with this ever see the key. */
   keyUrl?: string;
   /** What to do when the program is missing or signed out. The owner runs these, never Brahma. */
   setup?: SetupStep[];
@@ -107,7 +110,8 @@ export interface Health {
 
 export interface Agent extends AgentDef, AgentSetup {
   health: Health;
-  hasKey: boolean;
+  /** The end of the saved key, to tell one key from another. The key itself never reaches the window. */
+  keyEnd?: string;
   /** A connection that is already installed and signed in on this PC, ready to be used. */
   found?: ConnectionKind;
 }

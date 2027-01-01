@@ -80,10 +80,15 @@ export interface Connector {
 }
 
 /** Agents that open and change files themselves. The others only ever see text. */
-const WITH_FILES = new Set<ConnectionKind>(['claude-code', 'codex', 'muse-code', 'acp', 'anthropic']);
+const WITH_FILES = new Set<ConnectionKind>(['claude-code', 'claude-code-key', 'codex', 'muse-code', 'acp', 'anthropic']);
 
 export function opensFiles(connection: Connection | undefined): boolean {
   return connection !== undefined && WITH_FILES.has(connection.kind);
+}
+
+/** Claude Code, with its owner's sign-in or with a key. It loads Brahma's skills and its team by itself. */
+export function isClaudeCode(connection: Connection | undefined): boolean {
+  return connection?.kind === 'claude-code' || connection?.kind === 'claude-code-key';
 }
 
 /** An error with a plain explanation and a fix. */

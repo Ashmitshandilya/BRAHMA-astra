@@ -21,8 +21,13 @@ export class Service {
   readonly asks: Ask[] = [];
   private server: Server;
 
-  constructor(private reply: (ask: Ask) => Reply | Promise<Reply>) {
+  /** With a key, it turns everyone else away the way xAI does. */
+  constructor(private reply: (ask: Ask) => Reply | Promise<Reply>, key?: string) {
     this.server = createServer(async (request, response) => {
+      if (key && request.headers.authorization !== `Bearer ${key}`) {
+        response.writeHead(400, { 'content-type': 'application/json' });
+        return response.end(JSON.stringify({ code: 'invalid-argument', error: 'Incorrect API key provided.' }));
+      }
       if (request.url?.endsWith('/models')) {
         response.setHeader('content-type', 'application/json');
         return response.end(JSON.stringify({ data: [{ id: 'old', created: 1 }, { id: 'text-embedding-9', created: 9 }, { id: 'new', created: 5 }] }));

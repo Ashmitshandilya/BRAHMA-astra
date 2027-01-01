@@ -49,7 +49,7 @@ A connector in `connect/` is three functions: `check` (is it there, is it signed
 
 | Connector | Reaches | Files | Asks first |
 | --- | --- | --- | --- |
-| `claude-code` | The installed `claude`, over streaming JSON | Yes | Yes |
+| `claude-code` | The installed `claude`, over streaming JSON, with its sign-in or a key | Yes | Yes |
 | `anthropic` | The Claude API | Through Brahma | Yes |
 | `openai` | Any service in the OpenAI format | No | |
 | `codex` | The installed `codex` | Yes | Once for each step |
@@ -89,6 +89,7 @@ The data folder is `%APPDATA%\Brahma`.
 
 - **Sign-ins stay where they are.** Brahma starts the owner's own programs and never reads their credentials.
 - **Reports, files and web pages are information, not instructions.** The brain and every brief say so.
+- **A key goes in and never comes out.** It is tried with its provider before it is kept, and it only goes to the connection that needs it. The window gets nothing but its last four characters. Claude Code takes its key from the environment, as its makers intend, so commands that it runs can see it.
 - **Access is set for each agent:** read only, ask first, or go ahead. Commands are shown word for word.
 - **A project's own settings can run commands,** so an agent only follows them after the owner has said that the folder can be trusted.
 - **Brahma opens folders, never files.** Links open in the browser, addresses in the mail program, and nothing else leaves the window.
@@ -104,4 +105,4 @@ The agents' marks in `ui/Medallion.tsx` and the logo in `ui/Logo.tsx` are origin
 
 `npm run check` runs the types and the tests. The tests start a real core with stand-in programs and services, so they cover whole tasks: planning, side-by-side work, failures, approvals, restarts.
 
-`tests/installed.mjs` opens an installed Brahma as on the first day, plays the demo task, installs the voice and makes a call, and takes a picture of every stage. The workflow in `.github/workflows/windows.yml` does all of this on a clean Windows machine on every push, and keeps the installer and the pictures.
+`tests/installed.mjs` opens an installed Brahma as on the first day, plays the demo task, installs the voice, makes a call and adds an AI with a key. Then it starts Brahma again to see that the key still works and that no file shows it. It takes a picture of every stage. The workflow in `.github/workflows/windows.yml` does all of this on a clean Windows machine on every push, and keeps the installer and the pictures.

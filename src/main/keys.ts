@@ -40,8 +40,10 @@ export class Keys {
     return this.open.get(id);
   }
 
-  has(id: string): boolean {
-    return this.open.has(id);
+  /** The last four characters. A short key would give too much of itself away, so it shows none. */
+  end(id: string): string | undefined {
+    const key = this.open.get(id);
+    return key && (key.length < 20 ? '' : key.slice(-4));
   }
 
   async set(id: string, key: string): Promise<void> {

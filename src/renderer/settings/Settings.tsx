@@ -4,7 +4,7 @@ import type { ModelInfo, Settings as Wishes } from '@shared/types';
 import { brahma } from '../bridge';
 import { hear } from '../call/useCall';
 import { baseName } from '../Composer';
-import { attempt, go, tell, useBrahma } from '../state';
+import { attempt, go, tell, tend, useBrahma } from '../state';
 import { Button, Choice, Field, IconButton, Switch } from '../ui/controls';
 import { Medallion } from '../ui/Medallion';
 import { Item, Menu } from '../ui/Menu';
@@ -134,7 +134,7 @@ function Brain() {
           </Menu>
         </span>
       ) : (
-        <Button look="main" onClick={() => useBrahma.setState({ tending: 'claude' })}>
+        <Button look="main" onClick={() => tend('claude')}>
           Connect Claude
         </Button>
       )}

@@ -2,7 +2,7 @@ import { Check, ChevronRight, FileText, FolderOpen, Minus, Play, RotateCcw, Skip
 import { type CSSProperties, useEffect, useState } from 'react';
 import type { Agent, Mission, Step } from '@shared/types';
 import { brahma } from '../bridge';
-import { attempt, go, useAgent, useBrahma, useMission } from '../state';
+import { attempt, go, tend, useAgent, useBrahma, useMission } from '../state';
 import { Button, IconButton } from '../ui/controls';
 import { Elapsed } from '../ui/Elapsed';
 import { type Glow, Medallion } from '../ui/Medallion';
@@ -151,7 +151,7 @@ function Mend({ step, mission, agents }: { step: Step; mission: Mission; agents:
         Try again
       </Button>
       {step.problem?.action === 'connect' && (
-        <Button onClick={() => useBrahma.setState({ tending: step.agentId })}>Open its connection</Button>
+        <Button onClick={() => tend(step.agentId)}>Open its connection</Button>
       )}
       {others.length > 0 && (
         <Menu label="Give it to another agent" className="button" face={<><UserRoundPen size={15} /> Give it to…</>}>

@@ -4,7 +4,7 @@ import { connectorFor } from '../connect';
 import { type Link, Trouble, toProblem } from '../connect/connector';
 import type { Keys } from '../keys';
 import type { Store } from '../store';
-import { AGENTS, CLAUDE_TEAM, STARTS_ON_BENCH } from './catalog';
+import { AGENTS, CLAUDE_TEAM, PLUGINS, STARTS_ON_BENCH } from './catalog';
 
 const OFF: Health = { state: 'off', detail: 'Not connected yet.' };
 
@@ -45,7 +45,7 @@ export class Registry {
       ...def,
       ...setup,
       health: setup.connection ? (this.health.get(def.id) ?? { state: 'checking', detail: 'Checking…' }) : OFF,
-      hasKey: this.keys.has(def.id),
+      keyEnd: this.keys.end(def.id),
       found: this.found.get(def.id),
     };
   }
@@ -74,7 +74,7 @@ export class Registry {
       throw new Trouble({ title: `${agent.name} isn’t connected yet`, fix: 'Connect it from its channel.', action: 'connect' });
     }
     const option = agent.options.find((candidate) => candidate.kind === connection.kind) ?? agent.options[0]!;
-    return { name: agent.name, connection, option, key };
+    return { name: agent.name, connection, option, key: option.keyUrl === undefined ? undefined : key };
   }
 
   private changed(id: string): Agent {
@@ -87,16 +87,36 @@ export class Registry {
     this.store.saveSetup(id, { ...this.setup(id), ...change });
   }
 
-  async connect(id: string, connection: Connection, key?: string): Promise<Agent> {
-    if (key) await this.keys.set(id, key.trim());
+  /** Connects an agent. One that isn't here yet moves in from the catalog. */
+  async connect(id: string, connection: Connection, typed?: string): Promise<Agent> {
+    const newcomer = this.has(id) ? undefined : PLUGINS.find((def) => def.id === id);
+    const agent = newcomer ? this.view(newcomer) : this.get(id);
+    const key = typed?.replace(/\s/g, '');
+    if (key) {
+      if (/[^!-~]/.test(key)) {
+        throw new Trouble({ title: 'That isn’t a whole key', fix: 'Copy it again on the provider’s page, with every character showing.' });
+      }
+      // A key that is refused isn't kept, and whatever worked before goes on working.
+      const { state, detail } = await this.look(this.link(agent, connection, key));
+      if (state === 'needs-key') throw new Trouble({ title: `${agent.name} isn’t connected`, fix: detail });
+      await this.keys.set(id, key);
+    }
+    if (newcomer) this.add(newcomer);
     this.save(id, { connection });
     return this.check(id);
   }
 
-  async disconnect(id: string): Promise<Agent> {
+  /** Deletes a key, and with it the connection that can't do without one. */
+  async forgetKey(id: string): Promise<Agent> {
+    const agent = this.get(id);
     await this.keys.delete(id);
+    return agent.connection && this.link(agent).option.keyUrl ? this.disconnect(id) : this.check(id);
+  }
+
+  disconnect(id: string): Agent {
     this.save(id, { connection: undefined });
     this.health.delete(id);
+    void this.lookFor(this.get(id));
     return this.changed(id);
   }
 
@@ -107,30 +127,27 @@ export class Registry {
 
   async check(id: string): Promise<Agent> {
     const agent = this.get(id);
-    if (!agent.connection) return agent;
+    if (!agent.connection) return this.changed(id);
     this.health.set(id, { state: 'checking', detail: 'Checking…' });
     this.changed(id);
-    const link = this.link(agent);
-    const connector = connectorFor(agent.connection.kind);
-    const health: Health = connector
-      ? await connector.check(link).catch((error: unknown) => {
-          const problem = toProblem(error, agent.name);
-          return { state: 'unreachable' as const, detail: `${problem.title}. ${problem.fix}` };
-        })
-      : { state: 'ready', detail: 'Ready for hand-offs.', billing: link.option.billing };
-    this.health.set(id, health);
+    this.health.set(id, await this.look(this.link(agent)));
     return this.changed(id);
+  }
+
+  private async look(link: Link): Promise<Health> {
+    const connector = connectorFor(link.connection.kind);
+    if (!connector) return { state: 'ready', detail: 'Ready for hand-offs.', billing: link.option.billing };
+    return connector.check(link).catch((error: unknown) => {
+      const problem = toProblem(error, link.name);
+      return { state: 'unreachable' as const, detail: `${problem.title}. ${problem.fix}` };
+    });
   }
 
   /** Looks at every connection, and for agents already installed and signed in on this PC. */
   checkAll(): void {
     const connected = this.list().filter((agent) => agent.connection);
     this.settled = Promise.all(connected.map((agent) => this.check(agent.id))).then(() => undefined);
-    void this.find();
-  }
-
-  async find(): Promise<void> {
-    await Promise.all(this.list().map((agent) => (agent.connection ? undefined : this.lookFor(agent))));
+    for (const agent of this.list()) if (!agent.connection) void this.lookFor(agent);
   }
 
   private async lookFor(agent: Agent): Promise<void> {
@@ -144,10 +161,9 @@ export class Registry {
     }
   }
 
-  models(id: string, connection?: Connection, key?: string): Promise<ModelInfo[]> {
-    const agent = this.get(id);
-    const link = this.link(agent, connection ?? agent.connection, key?.trim() || this.keys.get(id));
-    return connectorFor(link.connection.kind)?.models(link) ?? Promise.resolve([]);
+  async models(id: string): Promise<ModelInfo[]> {
+    const link = this.link(this.get(id));
+    return connectorFor(link.connection.kind)?.models(link) ?? [];
   }
 
   add(def: AgentDef): Agent {

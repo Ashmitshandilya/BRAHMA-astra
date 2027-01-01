@@ -170,6 +170,80 @@ button[aria-expanded='true'] > .arrow {
   rotate: 90deg;
 }
 
+/* A key: typed once, and after that only its end. */
+
+.keys {
+  display: grid;
+}
+
+.keys > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 72px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.keys > li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.keys > li > p {
+  flex-basis: 100%;
+  padding-left: 59px;
+  font-size: 14px;
+  color: var(--mist);
+}
+
+.key-words {
+  flex: 1;
+  display: grid;
+  min-width: 190px;
+  padding-left: 5px;
+  color: var(--mist);
+}
+
+.key-words b {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--moon);
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--moon);
+}
+
+.keys .key {
+  width: 270px;
+}
+
+.key > svg {
+  flex: none;
+  margin-right: 6px;
+  color: var(--mist);
+}
+
+/* These buttons stand at the edge, so their words grow away from it. */
+.key [data-tip] {
+  --tip-x: 0;
+}
+
+.key [data-tip]::after {
+  right: 0;
+  left: auto;
+}
+
+.key-end {
+  flex: 1;
+  font: 400 14px / 1.5 var(--code);
+  white-space: nowrap;
+}
+
 .blank {
   display: grid;
   grid-template-columns: 1fr 1fr;

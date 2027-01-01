@@ -3,7 +3,7 @@ import { type ClipboardEvent, type CSSProperties, type KeyboardEvent, useEffect,
 import type { Agent, Skill } from '@shared/types';
 import { scene } from './Backdrop';
 import { brahma } from './bridge';
-import { attempt, draftKey, go, type Place, send, threadOf, useAgent, useBrahma, useDraft, useThread, writeDraft } from './state';
+import { attempt, draftKey, go, type Place, send, tend, threadOf, useAgent, useBrahma, useDraft, useThread, writeDraft } from './state';
 import { IconButton } from './ui/controls';
 import { Medallion } from './ui/Medallion';
 import { Item, Menu } from './ui/Menu';
@@ -309,7 +309,7 @@ function Brain() {
       ))}
       {able.length === 0 && <p className="menu-note">No AI is connected yet, so Brahma only plays tasks through.</p>}
       {able.length === 0 ? (
-        <Item icon={<Plus />} title="Connect Claude" onChoose={() => useBrahma.setState({ tending: 'claude' })} />
+        <Item icon={<Plus />} title="Connect Claude" onChoose={() => tend('claude')} />
       ) : (
         <Item title="Choose a model" onChoose={() => go({ page: 'settings' })} />
       )}

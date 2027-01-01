@@ -1,5 +1,5 @@
 import type { Agent, MemoryNote, Mission, MissionMode, Skill, Step } from '@shared/types';
-import { opensFiles } from '../connect/connector';
+import { isClaudeCode, opensFiles } from '../connect/connector';
 
 /* Everything Brahma tells its brain, and everything it tells the agents. */
 
@@ -17,6 +17,7 @@ interface HeadContext {
 function reach(agent: Agent): string {
   switch (agent.connection?.kind) {
     case 'claude-code':
+    case 'claude-code-key':
     case 'codex':
     case 'muse-code':
     case 'acp':
@@ -57,6 +58,7 @@ ${
 # The agents
 ${roster}
 ${away ? `Not available now: ${away}. If one of them would have been the right choice, say so in one short sentence and use the next best.` : ''}
+${owner} connects an agent in that agent's channel. API keys go under “API keys” in the sidebar, never into a conversation.
 
 # Making a plan
 - Use as few steps as the job needs. One is often right. More than four is rarely right.
@@ -155,7 +157,7 @@ Then the instructions, written to an agent who has never seen this task: when to
 
 /** Tells an agent who it is working for and how to report. */
 export function agentPrompt(agent: Agent, owner: string, folder: string, forMission: boolean): string {
-  const team = agent.team?.length && agent.connection?.kind === 'claude-code'
+  const team = agent.team?.length && isClaudeCode(agent.connection)
     ? `\nYou lead a team of sub-agents: ${agent.team.map((member) => `${member.name} (${member.does})`).join('; ')}. Use them when a part can be done on its own. You stay responsible for the result.`
     : '';
   const place = opensFiles(agent.connection)

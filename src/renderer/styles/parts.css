@@ -188,6 +188,7 @@
 
 /* What a button does, shown when the pointer rests on it. */
 [data-tip] {
+  --tip-x: -50%;
   position: relative;
 }
 
@@ -197,7 +198,7 @@
   z-index: 5;
   bottom: calc(100% + 8px);
   left: 50%;
-  translate: -50% 3px;
+  translate: var(--tip-x) 3px;
   padding: 4px 10px;
   border-radius: 9px;
   font: 400 13px / 1.4 var(--ui);
@@ -215,13 +216,13 @@
 [data-tip-side='below']::after {
   top: calc(100% + 8px);
   bottom: auto;
-  translate: -50% -3px;
+  translate: var(--tip-x) -3px;
 }
 
 [data-tip]:hover:not(:disabled, [aria-expanded='true'])::after,
 [data-tip]:focus-visible::after {
   opacity: 1;
-  translate: -50% 0;
+  translate: var(--tip-x) 0;
   transition-delay: 0.45s;
 }
 
@@ -542,6 +543,7 @@ span.chip {
   background: #0d1220;
   box-shadow: var(--edge), 0 0 90px rgb(0 0 0 / 0.7);
   overflow: hidden;
+  pointer-events: auto;
   opacity: 0;
   transition:
     opacity 0.25s,

@@ -51,9 +51,9 @@ export function App() {
         <CallScreen />
         <DropZone />
         <Notices />
+        {tending && <Tending key={tending.id} {...tending} />}
+        <Question />
       </div>
-      {tending && <Tending key={tending} id={tending} />}
-      <Question />
     </MotionConfig>
   );
 }
@@ -65,7 +65,7 @@ function Page({ place }: { place: Place }) {
     <>
       <AnimatePresence mode="wait">
         <motion.div key={place.page} className="scroll" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-          {place.page === 'add' ? <AddAgent /> : place.page === 'library' ? <Library /> : <Settings />}
+          {place.page === 'add' ? <AddAgent keys={place.keys} /> : place.page === 'library' ? <Library /> : <Settings />}
         </motion.div>
       </AnimatePresence>
       <Approvals />

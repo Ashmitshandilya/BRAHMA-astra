@@ -14,7 +14,6 @@ import type {
   Settings,
   Skill,
   Step,
-  Thread,
 } from './types';
 
 export interface SendInput {
@@ -42,7 +41,6 @@ export interface Api {
   retry(messageId: string): void;
 
   openThread(id: string): Message[];
-  newThread(channel: string): Thread;
   renameThread(id: string, title: string): void;
   deleteThread(id: string): void;
 
@@ -59,13 +57,14 @@ export interface Api {
 
   answerApproval(id: string, answer: ApprovalAnswer): void;
 
+  /** Connects an agent, and keeps its key if the service accepts it. Also works for one in the catalog that isn't here yet. */
   connectAgent(id: string, connection: Connection, key?: string): Agent;
   disconnectAgent(id: string): Agent;
   changeAgent(id: string, change: Partial<Omit<AgentSetup, 'connection'>>): Agent;
   checkAgent(id: string): Agent;
-  /** Looks for agents that are already installed and signed in on this PC. Ends when every place has been looked at. */
-  findAgents(): void;
-  listModels(id: string, connection?: Connection, key?: string): ModelInfo[];
+  /** Deletes an agent's key, and with it the connection that can't do without one. */
+  forgetKey(id: string): Agent;
+  listModels(id: string): ModelInfo[];
   addAgent(def: AgentDef): Agent;
   removeAgent(id: string): void;
 
@@ -121,7 +120,6 @@ export const API_METHODS: readonly ApiMethod[] = [
   'stop',
   'retry',
   'openThread',
-  'newThread',
   'renameThread',
   'deleteThread',
   'startMission',
@@ -137,7 +135,7 @@ export const API_METHODS: readonly ApiMethod[] = [
   'disconnectAgent',
   'changeAgent',
   'checkAgent',
-  'findAgents',
+  'forgetKey',
   'listModels',
   'addAgent',
   'removeAgent',

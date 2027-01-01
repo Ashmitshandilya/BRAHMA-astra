@@ -1,4 +1,4 @@
-import { PlugZap, SlidersHorizontal } from 'lucide-react';
+import { KeyRound, PlugZap, SlidersHorizontal } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { Agent } from '@shared/types';
 import { Composer } from '../Composer';
@@ -6,11 +6,12 @@ import { brahma } from '../bridge';
 import { Approvals } from '../hub/Approvals';
 import { Conversation } from '../hub/Conversation';
 import { useBusy, useDockHeight } from '../hub/Hub';
-import { attempt, go, type Place, useAgent, useBrahma, useMission, useThread } from '../state';
+import { attempt, go, type Place, tend, useAgent, useMission, useThread } from '../state';
 import { ThreadBar } from '../ThreadBar';
 import { Button } from '../ui/controls';
 import { Logo } from '../ui/Logo';
 import { BILLING, condition } from '../words';
+import { keyWay } from './KeyField';
 
 /** One agent's own channel, under its star. */
 export function AgentPage({ place }: { place: Extract<Place, { page: 'agent' }> }) {
@@ -46,7 +47,7 @@ function Above({ agent, threadId }: { agent: Agent; threadId?: string }) {
   const { connection, health, options, found, onBench } = agent;
   const mission = useMission(useThread(threadId)?.missionId);
   const option = options.find(({ kind }) => kind === connection?.kind);
-  const tend = () => useBrahma.setState({ tending: agent.id });
+  const withKey = !connection && options.length > 1 ? keyWay(agent) : undefined;
   const ready = health.state === 'ready';
   return (
     <header className="above">
@@ -78,12 +79,17 @@ function Above({ agent, threadId }: { agent: Agent; threadId?: string }) {
           </Button>
         ) : (
           !ready && health.state !== 'checking' && (
-            <Button look="main" icon={<PlugZap size={16} />} onClick={tend}>
+            <Button look="main" icon={<PlugZap size={16} />} onClick={() => tend(agent.id)}>
               {connection ? 'Mend the connection' : `Connect ${agent.name}`}
             </Button>
           )
         )}
-        <Button look="plain" icon={<SlidersHorizontal size={16} />} onClick={tend}>
+        {withKey && (
+          <Button icon={<KeyRound size={16} />} onClick={() => tend(agent.id, withKey.kind)}>
+            Use an API key
+          </Button>
+        )}
+        <Button look="plain" icon={<SlidersHorizontal size={16} />} onClick={() => tend(agent.id)}>
           Setup
         </Button>
       </div>

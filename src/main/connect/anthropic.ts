@@ -29,7 +29,7 @@ function explain(error: unknown, name: string): unknown {
   if (error instanceof Anthropic.APIConnectionError) {
     return new Trouble({ title: `${name} can’t be reached`, fix: 'Check that this PC is online, then try again.', action: 'retry' });
   }
-  if (error instanceof Anthropic.APIError) return serviceTrouble(error.status, oneLine(error.message, 300), name);
+  if (error instanceof Anthropic.APIError) return serviceTrouble(error.status, error.message, name);
   return error;
 }
 

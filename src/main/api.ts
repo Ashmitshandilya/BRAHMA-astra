@@ -131,7 +131,6 @@ export function createApi(core: Core, desk: Desk): Handlers {
     },
 
     openThread: (id) => threads.messages(id),
-    newThread: (channel) => threads.create(channel),
     renameThread(id, title) {
       const thread = threads.get(id);
       thread.title = title.trim() || thread.title;
@@ -175,8 +174,8 @@ export function createApi(core: Core, desk: Desk): Handlers {
     disconnectAgent: (id) => registry.disconnect(id),
     changeAgent: (id, change) => registry.change(id, change),
     checkAgent: (id) => registry.check(id),
-    findAgents: () => registry.find(),
-    listModels: (id, connection, key) => registry.models(id, connection, key),
+    forgetKey: (id) => registry.forgetKey(id),
+    listModels: (id) => registry.models(id),
     addAgent: (def) => registry.add(def),
     removeAgent: (id) => registry.remove(id),
 
