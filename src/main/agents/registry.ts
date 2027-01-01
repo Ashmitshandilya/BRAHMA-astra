@@ -126,7 +126,11 @@ export class Registry {
   checkAll(): void {
     const connected = this.list().filter((agent) => agent.connection);
     this.settled = Promise.all(connected.map((agent) => this.check(agent.id))).then(() => undefined);
-    for (const agent of this.list()) if (!agent.connection) void this.lookFor(agent);
+    void this.find();
+  }
+
+  async find(): Promise<void> {
+    await Promise.all(this.list().map((agent) => (agent.connection ? undefined : this.lookFor(agent))));
   }
 
   private async lookFor(agent: Agent): Promise<void> {

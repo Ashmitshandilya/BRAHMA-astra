@@ -60,6 +60,13 @@ describe('Claude Code', () => {
     expect(asks[0]).toMatchObject({ questions: [{ question: 'Which wood?', multiple: false, options: [{ label: 'Oak' }, { label: 'Ash' }] }] });
   });
 
+  it('passes words that start with a slash on as words, not as one of its own commands', async () => {
+    const command = await program(`${answer}
+      lines.on('line', (line) => done(JSON.stringify(JSON.parse(line).message.content)));`);
+    const { job: work } = await job({ turns: [{ role: 'user', text: '/compact version, please' }] });
+    expect((await claudeCode.run(link('claude-code', { command }), work)).report).toBe('" /compact version, please"');
+  });
+
   it('starts with the right limits for the brain, for reading, and for a project', async () => {
     const command = await program(`${answer} lines.on('line', () => done(process.argv.slice(2).join('|')));`);
     const args = async (change: Parameters<typeof job>[0]) => (await claudeCode.run(link('claude-code', { command }), (await job(change)).job)).report;

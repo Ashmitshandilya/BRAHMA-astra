@@ -156,7 +156,7 @@ vec3 filtered(float ring) {
 }
 
 void main() {
-  if (uMirrored > 0.5 && vPlace.y < 0.0) discard;
+  if (uMirrored > 0.5 && vPlace.y < -0.2) discard;
   float u = vAt.x, v = vAt.y, own = vOwn.x, ring = vOwn.y;
   vec3 inward = normalize(vInward), view = normalize(uEye - vPlace);
   bool inside = gl_FrontFacing;
@@ -291,7 +291,7 @@ ${LIGHT}
 varying vec3 vPlace, vNormal_;
 varying float vAlong;
 void main() {
-  if (uMirrored > 0.5 && vPlace.y < 0.0) discard;
+  if (uMirrored > 0.5 && vPlace.y < -0.2) discard;
   vec3 normal = normalize(vNormal_);
   vec3 thread = vec3(0.93, 0.78, 0.42), pollen = vec3(1.0, 0.62, 0.10), tip = vec3(0.98, 0.94, 0.82);
   vec3 skin = mix(thread, pollen, smoothstep(0.66, 0.70, vAlong));
@@ -321,7 +321,7 @@ ${LIGHT}
 ${NOISE}
 varying vec3 vPlace, vNormal_, vLocal;
 void main() {
-  if (uMirrored > 0.5 && vPlace.y < 0.0) discard;
+  if (uMirrored > 0.5 && vPlace.y < -0.2) discard;
   vec3 normal = normalize(vNormal_);
   vec3 skin = mix(vec3(0.62, 0.66, 0.20), vec3(0.95, 0.80, 0.30), smoothstep(0.45, 0.72, vLocal.y));
   // Seeds sit in their hollows on top, laid out the way a real pod grows them.
@@ -345,7 +345,7 @@ ${LIGHT}
 ${NOISE}
 varying vec3 vPlace, vNormal_, vLocal;
 void main() {
-  if (uMirrored > 0.5 && vPlace.y < 0.0) discard;
+  if (uMirrored > 0.5 && vPlace.y < -0.2) discard;
   vec3 normal = normalize(vNormal_), view = normalize(uEye - vPlace);
   vec3 skin = mix(vec3(0.16, 0.30, 0.12), vec3(0.34, 0.44, 0.20), noise(vec2(atan(vLocal.x, vLocal.z) * 6.0, vLocal.y * 30.0)));
   skin = mix(skin, vec3(0.55, 0.34, 0.30), smoothstep(0.0, 0.25, vLocal.y));

@@ -67,7 +67,6 @@ interface Kept {
   place: Vector3;
   thread: Thread;
   glow: Glow;
-  element?: HTMLElement;
 }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -96,6 +95,7 @@ export class Stage {
   private readonly finish = new Finish();
 
   private kept = new Map<string, Kept>();
+  private held = new Map<string, HTMLElement>();
   private view: View = 'hub';
   private frame_: Frame = { x: 0, y: 0, width: 1, height: 1 };
   private focus?: string;
@@ -177,8 +177,8 @@ export class Stage {
 
   /** Lets an element follow a star. */
   hold(id: string, element: HTMLElement | null): void {
-    const kept = this.kept.get(id);
-    if (kept) kept.element = element ?? undefined;
+    if (element) this.held.set(id, element);
+    else this.held.delete(id);
   }
 
   /** Sends light to an agent, or brings light back from it. */
@@ -326,11 +326,12 @@ export class Stage {
       const shine = star.light === 'dim' ? 0.35 : working ? 1.7 : 1;
       glow.bright += (shine * mix(0.75, 1, shot.reach) - glow.bright) * ease(seconds, 0.4);
       glow.size = 64;
-      if (kept.element) {
+      const element = this.held.get(star.id);
+      if (element) {
         seen.copy(place).project(camera);
         const x = (seen.x * 0.5 + 0.5) * this.size.width;
         const y = (0.5 - seen.y * 0.5) * this.size.height;
-        kept.element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
       }
     }
     // Neighbours are joined too, faintly, the way constellations are drawn.
@@ -356,7 +357,7 @@ export class Stage {
     // What has to fit: middle and size of the subject, in the units of the scene.
     const fits: Record<View, { x: number; y: number; z: number; w: number; h: number; above: number; turn: number; spread: number; reach: number; base: number }> = {
       hub: { x: 0, y: mix(1.55, 2.35, slim), z: 0, w: spread * 2 + 1.5, h: mix(4.9, 7.2, slim), above: 0.066, turn: 0, spread, reach: 1, base: 1.05 },
-      call: { x: 0, y: 1.05, z: 0, w: 5.2, h: 4.3, above: 0.135, turn: 0, spread: 4.6, reach: 0.55, base: 2.1 },
+      call: { x: 0, y: 1.45, z: 0, w: 8.4, h: 5.1, above: 0.1, turn: 0, spread: 3.5, reach: 0.7, base: 1.2 },
       agent: { x: 0, y: 2.2, z: 0, w: 1, h: 1, above: 0.03, turn: 0, spread, reach: 0.6, base: 1.05 },
       sky: { x: 0, y: 7.5, z: 0, w: 9, h: 7, above: 0.02, turn: 0, spread, reach: 0.25, base: 1.05 },
     };

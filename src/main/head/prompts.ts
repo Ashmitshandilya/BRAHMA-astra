@@ -60,6 +60,7 @@ ${away ? `Not available now: ${away}. If one of them would have been the right c
 
 # Making a plan
 - Use as few steps as the job needs. One is often right. More than four is rarely right.
+- When ${owner} writes @Name, that agent gets the work. When they write /name, the step that does the work uses the skill of that name.
 - Choose by role. Analysis, research and finding leads go first and feed the building. Give a whole deliverable to one agent instead of splitting it up.
 - Steps that don't depend on each other run at the same time. Use "after" only when a step really needs another step's report.
 - An agent sees only its brief, never this conversation. Write each brief to the agent, in full: the goal, what is already known, the limits, exactly what to deliver, and how to know it is finished.

@@ -284,11 +284,9 @@ function converse(program: string, args: string[], link: Link, job: Job): Promis
       settle(() => reject(explain(complaints || `It closed without an answer (code ${code}).`))),
     );
 
-    send({
-      type: 'user',
-      message: { role: 'user', content: job.session ? job.turns.at(-1)!.text : asTranscript(job.turns, link.name) },
-      parent_tool_use_id: null,
-    });
+    const said = job.session ? job.turns.at(-1)!.text : asTranscript(job.turns, link.name);
+    // A slash at the very start would make the program run one of its own commands instead of answering.
+    send({ type: 'user', message: { role: 'user', content: said.replace(/^\//, ' /') }, parent_tool_use_id: null });
   });
 }
 

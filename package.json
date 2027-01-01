@@ -43,6 +43,7 @@
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "highlight.js": "11.13.0",
+    "lucide-react": "1.98.0",
     "marked": "18.4.5",
     "marked-highlight": "2.2.4",
     "motion": "15.1.0",

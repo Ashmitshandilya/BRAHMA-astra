@@ -1,0 +1,323 @@
+/* The night, the water, the flower: every colour in the app comes from one of them. */
+:root {
+  --abyss: #04060b;
+  --ink: #080b13;
+  --deep: #0d1220;
+  --tide: #141b2d;
+  --moon: #eceaf4;
+  --mist: #a9afc4;
+  --haze: #7f879e;
+  --rose: #f08bb0;
+  --rose-deep: #c2517f;
+  --pollen: #ffc966;
+  --leaf: #7fd1ae;
+  --ember: #ff8a66;
+
+  --glass: rgb(9 13 24 / 0.62);
+  --glass-thick: rgb(9 13 24 / 0.88);
+  --line: rgb(190 200 235 / 0.1);
+  --line-strong: rgb(190 200 235 / 0.18);
+  --over: rgb(200 210 245 / 0.06);
+  --over-strong: rgb(200 210 245 / 0.1);
+  --edge: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 1px var(--line);
+
+  --ui: 'Anek Latin Variable', 'Anek Devanagari Variable', 'Segoe UI', sans-serif;
+  --code: 'JetBrains Mono Variable', 'Cascadia Mono', monospace;
+  --soft: cubic-bezier(0.2, 0.75, 0.2, 1);
+
+  color-scheme: dark;
+  accent-color: var(--rose);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--abyss);
+  color: var(--moon);
+  font: 400 15px / 1.5 var(--ui);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+/* Where the scene can't be drawn, a still picture of the same sky stands in for it. */
+body[data-flat] {
+  background: var(--abyss) url('../assets/sky.webp') 62% 40% / auto 150% no-repeat;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1 {
+  font-size: 36px;
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.012em;
+}
+
+h2 {
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+h3 {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+small {
+  font-size: 13px;
+  color: var(--mist);
+}
+
+svg {
+  flex: none;
+}
+
+::selection {
+  background: rgb(240 139 176 / 0.34);
+}
+
+::placeholder {
+  color: var(--haze);
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid #f9c3d5;
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 9px;
+  background: rgb(190 200 235 / 0.2) content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(190 200 235 / 0.36);
+}
+
+::-webkit-scrollbar-corner {
+  background: none;
+}
+
+.drag {
+  app-region: drag;
+}
+
+/* ---------- The scene and what floats in it ---------- */
+
+.backdrop,
+.app {
+  position: fixed;
+  inset: 0;
+}
+
+.backdrop canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+body[data-flat] .backdrop canvas {
+  display: none;
+}
+
+/* The window lies over the scene like a sheet of glass. Only its parts catch the pointer. */
+.app {
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.title-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--bar);
+  pointer-events: auto;
+}
+
+.desk {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity 0.45s,
+    visibility 0.45s;
+}
+
+.desk[data-away='true'] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.scroll {
+  position: absolute;
+  inset: var(--bar) 0 0 var(--side);
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  width: 150px;
+  pointer-events: auto;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s,
+    visibility 0.5s;
+}
+
+.stars[data-seen='all'] .star,
+.stars[data-seen='one'] .star[data-focused='true'] {
+  opacity: 1;
+  visibility: visible;
+}
+
+.star .medallion {
+  transition:
+    scale 0.45s var(--soft),
+    filter 0.4s;
+}
+
+.star:hover .medallion {
+  scale: 1.09;
+}
+
+.stars[data-seen='one'] .star {
+  pointer-events: none;
+}
+
+.star-words {
+  position: absolute;
+  top: calc(50% + 34px);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  line-height: 1.3;
+  text-shadow: 0 1px 12px #04060b, 0 0 3px #04060b;
+  transition: opacity 0.3s;
+}
+
+.star-words b {
+  font-weight: 500;
+}
+
+.star-words span {
+  max-width: 150px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: var(--mist);
+}
+
+.star-words[data-glow='working'] span,
+.star-words[data-glow='needs-you'] span {
+  animation: appear 0.5s var(--soft);
+}
+
+.star-words[data-glow='needs-you'] span {
+  color: var(--pollen);
+}
+
+.stars[data-seen='one'] .star-words {
+  opacity: 0;
+}
+
+/* ---------- Movement ---------- */
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@property --turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes turn {
+  to {
+    --turn: 360deg;
+  }
+}
+
+html[data-motion='calm'] *,
+html[data-motion='calm'] *::before,
+html[data-motion='calm'] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

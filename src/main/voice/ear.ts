@@ -18,6 +18,11 @@ export function trailsOff(text: string): boolean {
   return UNFINISHED.test(text);
 }
 
+/** Cut-off speech can send the recognizer round in circles. Keeps the first round only. */
+export function unwound(text: string): string {
+  return text.replace(/(\b\S.{11,}?)(?:\s*\1)+.*$/su, '$1').trim();
+}
+
 /** Listens: notices speech, writes down what was said, and decides when the speaker is done. */
 export class Ear {
   private heard: Float32Array[] = [];
@@ -116,7 +121,7 @@ export class Ear {
     const stream = this.recognizer.createStream();
     stream.acceptWaveform({ samples, sampleRate: HEARING_RATE });
     const { text } = await this.recognizer.decodeAsync(stream);
-    return text.trim();
+    return unwound(text.trim());
   }
 
   private async caption(): Promise<void> {

@@ -173,6 +173,13 @@ describe('a task', () => {
     expect(message).toMatchObject({ text: 'Leads need a reason to talk.', activity: [{ kind: 'skill' }] });
   });
 
+  it('hands an agent the skill that is asked for with a slash in its own channel', async () => {
+    const { threadId } = await it_.api.send({ channel: 'muse', text: 'Use /compare-options and/or your head.' });
+    await it_.until(() => it_.messages(threadId).at(-1)?.state === 'done' && it_.messages(threadId).length === 2);
+    expect(muse.asks[0]!.last).toContain('## Skill: compare-options');
+    expect(it_.messages(threadId)[0]!.text).toBe('Use /compare-options and/or your head.');
+  });
+
   it('remembers what it is told, once', async () => {
     think = () => 'Noted.\n```brahma-remember\n{"notes": ["Prefers oak"]}\n```';
     const threadId = await ask('I prefer oak.');

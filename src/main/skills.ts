@@ -131,6 +131,12 @@ export class Skills {
     return readFile(path.join(skill.path, 'SKILL.md'), 'utf8');
   }
 
+  /** Skills that a text asks for with a slash, such as /find-leads. */
+  askedFor(text: string): string[] {
+    const words = new Set(text.match(/(?<=^|\s)\/[\w-]+/g));
+    return this.enabled().flatMap(({ name }) => (words.has(`/${name}`) ? [name] : []));
+  }
+
   /** The instructions of each named skill, ready to go into a brief. */
   async instructions(names: string[]): Promise<string> {
     const parts: string[] = [];

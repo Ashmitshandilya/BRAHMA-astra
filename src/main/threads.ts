@@ -9,6 +9,8 @@ const UNNAMED = 'New conversation';
 /** Conversations and the messages in them. There is one live copy of each thread, so nothing works on a stale one. */
 export class Threads {
   private all: Map<string, Thread>;
+  /** Messages being written right now. What is saved of them runs behind. */
+  private live = new Map<string, Message>();
 
   constructor(
     private store: Store,
@@ -57,7 +59,13 @@ export class Threads {
     this.bus.emit({ type: 'thread-removed', id });
   }
 
+  messages(threadId: string): Message[] {
+    return this.store.messages(threadId).map((message) => this.live.get(message.id) ?? message);
+  }
+
   put(message: Message, announce = true): void {
+    if (message.state === 'streaming') this.live.set(message.id, message);
+    else this.live.delete(message.id);
     if (!this.all.has(message.threadId)) return;
     this.store.saveMessage(message);
     if (announce) this.bus.emit({ type: 'message', message: { ...message } });
@@ -121,8 +129,8 @@ function settled(message: Message): Message {
 }
 
 export function shorten(text: string, max = 52): string {
-  const line = text.replace(/\s+/g, ' ').trim();
+  const line = text.replace(/\s+/g, ' ').replace(/(?<!\S)@(?=\p{L})/gu, '').trim();
   if (line.length <= max) return line;
   const cut = line.slice(0, max);
-  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max - 16))}…`;
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max - 16)).replace(/[\s,;:.]+$/, '')}…`;
 }

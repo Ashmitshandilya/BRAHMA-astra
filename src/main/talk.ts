@@ -108,8 +108,10 @@ export class Talk {
     }
   }
 
-  private ask({ agent, thread, signal }: Errand, ask: Omit<Approval, 'id' | 'at' | 'agentId' | 'threadId'>) {
-    return this.approvals.ask({ ...ask, agentId: agent.id, threadId: thread.id, missionId: thread.missionId }, signal);
+  /** What lies in the working folder is named from there, which is easier to read and to judge. */
+  private ask({ agent, thread, folder, signal }: Errand, ask: Omit<Approval, 'id' | 'at' | 'agentId' | 'threadId'>) {
+    const detail = ask.detail?.startsWith(folder + path.sep) ? ask.detail.slice(folder.length + 1) : ask.detail;
+    return this.approvals.ask({ ...ask, detail, agentId: agent.id, threadId: thread.id, missionId: thread.missionId }, signal);
   }
 
   /** Codex can't stop in the middle to ask, so for a step it is asked up front, and in a chat it only reads. */
@@ -148,12 +150,16 @@ export class Talk {
     const said = this.store
       .messages(thread.id)
       .filter((message) => message.id !== writing && message.text && message.state !== 'failed');
-    return Promise.all(
-      said.map(async (message) =>
+    const turns = await Promise.all(
+      said.map(async (message): Promise<Turn> =>
         message.author === agent.id
-          ? { role: 'assistant' as const, text: message.text }
-          : { role: 'user' as const, text: await withFiles(message, canOpen) },
+          ? { role: 'assistant', text: message.text }
+          : { role: 'user', text: await withFiles(message, canOpen) },
       ),
     );
+    const last = turns.at(-1);
+    const skills = await this.skills.instructions(this.skills.askedFor(last?.text ?? ''));
+    if (last && skills) last.text += `\n\n${skills}`;
+    return turns;
   }
 }

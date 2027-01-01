@@ -1,0 +1,223 @@
+/* Nothing but the flower, the water and the words. */
+
+.call {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.call-foot {
+  position: absolute;
+  inset: auto 0 34px;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 30px;
+}
+
+.call-foot::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -90px 0 -34px;
+  background: linear-gradient(transparent, rgb(4 6 11 / 0.72) 55%);
+}
+
+.call-foot > * {
+  pointer-events: auto;
+}
+
+.call .approvals {
+  width: 600px;
+}
+
+.call-words {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 12px;
+  width: min(860px, 86vw);
+  min-height: 118px;
+  text-align: center;
+  user-select: text;
+}
+
+.call-words h2 {
+  font-size: 32px;
+  font-weight: 300;
+}
+
+.call-words > p {
+  max-width: 560px;
+  color: #c3c8da;
+}
+
+.call-words > .row {
+  margin-top: 8px;
+}
+
+.call-words > .line-said,
+.call-words > .mine-said {
+  max-width: none;
+  font-size: 31px;
+  font-weight: 300;
+  line-height: 1.32;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  text-shadow: 0 2px 26px #04060b;
+}
+
+.line-said {
+  color: var(--moon);
+}
+
+.line-said span {
+  animation: be-said 0.45s ease-out backwards;
+}
+
+@keyframes be-said {
+  from {
+    opacity: 0.22;
+  }
+}
+
+.call-words > .mine-said {
+  color: #f3a9c3;
+  animation: fade-in 0.3s;
+}
+
+.call-bar,
+.call-small {
+  display: flex;
+  align-items: center;
+  border-radius: 99px;
+  background: rgb(14 19 34 / 0.86);
+  backdrop-filter: blur(22px) saturate(1.3);
+  box-shadow: var(--edge), 0 20px 60px -12px rgb(0 0 0 / 0.8);
+  pointer-events: auto;
+}
+
+.call-bar {
+  gap: 8px;
+  padding: 9px;
+}
+
+.call-bar .icon-button {
+  width: 50px;
+  height: 50px;
+}
+
+.call-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 216px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+.call-state > span:nth-child(2) {
+  flex: 1;
+}
+
+.call time {
+  font-variant-numeric: tabular-nums;
+  color: var(--mist);
+}
+
+.icon-button.hang-up {
+  color: #2b0b05;
+  background: linear-gradient(180deg, #ffa98c, #f4704d);
+}
+
+.icon-button.hang-up:hover:not(:disabled) {
+  color: #2b0b05;
+  background: linear-gradient(180deg, #ffbda6, #ff8261);
+}
+
+.icon-button[data-muted='true'] {
+  color: #2a1c00;
+  background: var(--pollen);
+}
+
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+}
+
+.wave i {
+  width: 3.5px;
+  height: 100%;
+  border-radius: 9px;
+  background: #f3a9c3;
+  transition: background 0.4s;
+}
+
+.wave[data-phase='speaking'] i {
+  background: var(--pollen);
+}
+
+.wave[data-phase='thinking'] i,
+.wave[data-phase='connecting'] i {
+  animation: breathe 1s ease-in-out infinite;
+}
+
+.wave i:nth-child(2) {
+  animation-delay: 0.1s !important;
+}
+
+.wave i:nth-child(3) {
+  animation-delay: 0.2s !important;
+}
+
+.wave i:nth-child(4) {
+  animation-delay: 0.3s !important;
+}
+
+.wave i:nth-child(5) {
+  animation-delay: 0.4s !important;
+}
+
+.wave[data-muted='true'] i {
+  background: var(--haze);
+}
+
+.call-small {
+  position: absolute;
+  z-index: 3;
+  top: 6px;
+  left: calc(var(--side) + 16px);
+  gap: 9px;
+  height: 36px;
+  padding: 0 5px 0 15px;
+  font-size: 14px;
+  app-region: no-drag;
+}
+
+.call-small .wave {
+  height: 17px;
+}
+
+.call-small .icon-button {
+  width: 28px;
+  height: 28px;
+}
+
+.progress {
+  display: grid;
+  gap: 8px;
+  width: 340px;
+  font-size: 14px;
+  color: var(--mist);
+}
+
+.progress i {
+  height: 5px;
+  border-radius: 9px;
+  background:
+    linear-gradient(90deg, var(--rose), #ffd58c) 0 / calc(var(--share) * 100%) 100% no-repeat,
+    rgb(200 210 245 / 0.14);
+  transition: background-size 0.4s;
+}

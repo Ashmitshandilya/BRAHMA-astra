@@ -63,6 +63,8 @@ export interface Api {
   disconnectAgent(id: string): Agent;
   changeAgent(id: string, change: Partial<Omit<AgentSetup, 'connection'>>): Agent;
   checkAgent(id: string): Agent;
+  /** Looks for agents that are already installed and signed in on this PC. Ends when every place has been looked at. */
+  findAgents(): void;
   listModels(id: string, connection?: Connection, key?: string): ModelInfo[];
   addAgent(def: AgentDef): Agent;
   removeAgent(id: string): void;
@@ -135,6 +137,7 @@ export const API_METHODS: readonly ApiMethod[] = [
   'disconnectAgent',
   'changeAgent',
   'checkAgent',
+  'findAgents',
   'listModels',
   'addAgent',
   'removeAgent',
