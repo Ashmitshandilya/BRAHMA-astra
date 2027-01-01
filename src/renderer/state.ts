@@ -214,7 +214,7 @@ function receiveMission(mission: Mission): void {
 
 export function go(place: Place): void {
   const channel = channelOf(place);
-  change({ place, reading: undefined, named: [], unread: now().unread.filter((seen) => seen !== channel) });
+  change({ place, reading: undefined, unread: now().unread.filter((seen) => seen !== channel) });
   const threadId = threadOf(place);
   if (threadId && !now().messages[threadId]) void open(threadId);
 }

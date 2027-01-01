@@ -1,5 +1,5 @@
 import { ArrowUp, AtSign, AudioLines, FileText, Folder, FolderOpen, Paperclip, Plus, Sparkles, Square, X } from 'lucide-react';
-import { type ClipboardEvent, type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ClipboardEvent, type CSSProperties, type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { Agent, Skill } from '@shared/types';
 import { scene } from './Backdrop';
 import { brahma } from './bridge';
@@ -24,6 +24,13 @@ const namedFrom = (agents: Agent[], skills: Skill[]): Named[] => [
 ];
 
 const plain = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Cuts a text at the names in it, so that every second piece is one. Longer names win: “@Claude Code” is not Claude. */
+function cut(text: string, names: Named[]): string[] {
+  if (names.length === 0) return [text];
+  const all = names.map(({ sign, name }) => plain(sign + name)).sort((a, b) => b.length - a.length);
+  return text.split(new RegExp(`(?<![^\\s("'“‘])(${all.join('|')})(?![\\w-])`));
+}
 
 export const baseName = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 
@@ -53,11 +60,19 @@ export function Composer({ place, busy }: Props) {
   const skills = useBrahma((state) => state.skills);
   const box = useRef<HTMLTextAreaElement>(null);
   const names = useMemo(() => namedFrom(place.page === 'hub' ? agents : [], skills), [place.page, agents, skills]);
+  const pieces = useMemo(() => cut(draft.text, names), [draft.text, names]);
+  const named = names.flatMap(({ agent, sign, name }) => (agent && pieces.includes(sign + name) ? agent.id : [])).join();
   const guess = useGuess(box, draft.text, names, key);
   const folder = draft.folder ?? thread?.folder ?? agent?.folder;
   const empty = !draft.text.trim() && draft.files.length === 0;
 
   useEffect(() => box.current?.focus(), [key]);
+
+  // Whoever is named lights up until the task is on its way.
+  useEffect(() => {
+    useBrahma.setState({ named: named.split(',') });
+    return () => useBrahma.setState({ named: [] });
+  }, [named]);
 
   const give = () => {
     if (empty || (agent && busy)) return;
@@ -76,7 +91,6 @@ export function Composer({ place, busy }: Props) {
 
   const write = (text: string) => {
     writeDraft(key, { text });
-    useBrahma.setState({ named: agents.filter(({ name }) => text.includes(`@${name}`)).map(({ id }) => id) });
     scene.stage?.ring(0.006);
   };
 
@@ -120,7 +134,7 @@ export function Composer({ place, busy }: Props) {
         </ul>
       )}
       <div className="composer-text">
-        <Mirror text={draft.text} names={names} />
+        <Mirror pieces={pieces} names={names} />
         <textarea
           ref={box}
           rows={1}
@@ -173,13 +187,10 @@ export function Composer({ place, busy }: Props) {
 }
 
 /** The same words behind the field. They give it its height, and names their colour. */
-function Mirror({ text, names }: { text: string; names: Named[] }) {
-  const pattern = useMemo(() => {
-    const all = names.map(({ sign, name }) => plain(sign + name)).sort((a, b) => b.length - a.length);
-    return all.length ? new RegExp(`(${all.join('|')})(?![\\w-])`) : undefined;
-  }, [names]);
-  const pieces: ReactNode[] = pattern
-    ? text.split(pattern).map((piece, i) => {
+function Mirror({ pieces, names }: { pieces: string[]; names: Named[] }) {
+  return (
+    <div className="mirror" aria-hidden>
+      {pieces.map((piece, i) => {
         const named = i % 2 ? names.find(({ sign, name }) => sign + name === piece) : undefined;
         return named ? (
           <mark key={i} style={{ '--hue': named.hue } as CSSProperties}>
@@ -188,11 +199,7 @@ function Mirror({ text, names }: { text: string; names: Named[] }) {
         ) : (
           piece
         );
-      })
-    : [text];
-  return (
-    <div className="mirror" aria-hidden>
-      {pieces}{' '}
+      })}{' '}
     </div>
   );
 }
@@ -204,11 +211,12 @@ function useGuess(box: React.RefObject<HTMLTextAreaElement | null>, text: string
   const [closedAt, setClosedAt] = useState('');
 
   const before = text.slice(0, caret);
-  const token = /(?:^|\s)([@/])([^\s@/]*(?: [^\s@/]*)?)$/.exec(before);
+  const token = /(?:^|\s)([@/])([^\s@/]+(?: [^\s@/]*)?|)$/.exec(before);
   const options = useMemo(() => {
     if (!token) return [];
-    const typed = token[2]!.toLowerCase();
-    return names.filter(({ sign, name }) => sign === token[1] && name.toLowerCase().startsWith(typed) && name.toLowerCase() !== typed).slice(0, 6);
+    const typed = token[2]!.trimEnd().toLowerCase();
+    const close = names.filter(({ sign, name }) => sign === token[1] && name.toLowerCase().startsWith(typed));
+    return close.length === 1 && close[0]!.name.length === typed.length ? [] : close.slice(0, 6);
   }, [token?.[1], token?.[2], names]);
   const open = options.length > 0 && closedAt !== before;
   const at = Math.min(chosen, options.length - 1);
@@ -217,7 +225,7 @@ function useGuess(box: React.RefObject<HTMLTextAreaElement | null>, text: string
     const start = caret - token![2]!.length - 1;
     const filled = `${text.slice(0, start)}${sign}${name} `;
     writeDraft(key, { text: filled + text.slice(caret).trimStart() });
-    if (sign === '@') useBrahma.setState((state) => ({ named: state.agents.filter((one) => filled.includes(`@${one.name}`)).map(({ id }) => id) }));
+    setClosedAt(filled);
     requestAnimationFrame(() => {
       box.current?.focus();
       box.current?.setSelectionRange(filled.length, filled.length);
@@ -225,7 +233,10 @@ function useGuess(box: React.RefObject<HTMLTextAreaElement | null>, text: string
   };
 
   return {
-    look: () => setCaret(box.current?.selectionStart ?? 0),
+    look() {
+      setCaret(box.current?.selectionStart ?? 0);
+      setChosen(0);
+    },
     press(event: KeyboardEvent): boolean {
       if (!open) return false;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
