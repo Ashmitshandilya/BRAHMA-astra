@@ -35,8 +35,7 @@ app.setAppUserModelId('app.brahma.desktop');
 claimProtocol();
 
 if (app.requestSingleInstanceLock()) {
-  app.on('second-instance', () => show());
-  void app.whenReady().then(start);
+  void app.whenReady().then(start).catch(giveUp);
 } else {
   app.quit();
 }
@@ -44,9 +43,20 @@ if (app.requestSingleInstanceLock()) {
 /** Problems nobody caught are kept in a log file, so they can be looked into later. */
 function note(error: unknown): void {
   const folder = app.getPath('logs');
-  mkdirSync(folder, { recursive: true });
   const text = error instanceof Error ? (error.stack ?? error.message) : String(error);
-  appendFileSync(path.join(folder, 'brahma.log'), `${new Date().toISOString()} ${text}\n`);
+  try {
+    mkdirSync(folder, { recursive: true });
+    appendFileSync(path.join(folder, 'brahma.log'), `${new Date().toISOString()} ${text}\n`);
+  } catch {
+    // The disk is full, so there is nowhere to write to.
+  }
+}
+
+/** Without this, a Brahma that can't start would sit there unseen. */
+function giveUp(error: unknown): void {
+  note(error);
+  dialog.showErrorBox('Brahma can’t start', `${toProblem(error, 'Brahma').fix}\n\nMore about it is in ${app.getPath('logs')}.`);
+  app.exit(1);
 }
 
 function show(): void {
@@ -68,8 +78,7 @@ async function start(): Promise<void> {
   await Promise.all([core.begin(), voice.begin()]);
 
   window = createWindow(resource('icon.ico'));
-  const hidden = process.argv.includes('--hidden') && core.preferences.get().keepInTray;
-  if (!hidden) window.once('ready-to-show', () => window.show());
+  app.on('second-instance', show);
 
   const api = createApi(core, createDesk(voice));
   const methods = new Set<string>(API_METHODS);
@@ -94,14 +103,34 @@ async function start(): Promise<void> {
   core.bus.on(tell);
   core.bus.on((event) => notify(event, core, tell));
   followSettings(core, tell);
+  // Started together with Windows, Brahma waits next to the clock.
+  if (!(process.argv.includes('--hidden') && tray)) window.once('ready-to-show', () => window.show());
 
   window.on('close', (event) => {
     if (leaving) return;
     event.preventDefault();
-    if (core.preferences.get().keepInTray) window.hide();
+    // Hiding needs the icon next to the clock, or nobody would know that Brahma is still there.
+    if (core.preferences.get().keepInTray && tray) window.hide();
     else void leave(core);
   });
+  // A request to quit that doesn't come from Brahma's own menu goes the same careful way.
+  app.on('before-quit', (event) => {
+    if (leaving) return;
+    event.preventDefault();
+    void leave(core);
+  });
   window.on('closed', () => app.quit());
+
+  // Agents go on working when the page breaks down, so it only has to come back. Not at once, if it keeps breaking down.
+  let brokeAt = 0;
+  window.webContents.on('render-process-gone', (_, { reason }) => {
+    if (reason === 'clean-exit') return;
+    note(`The page broke down: ${reason}`);
+    void api.closeVoice();
+    const again = () => window.isDestroyed() || window.webContents.reload();
+    setTimeout(again, Date.now() - brokeAt > 10_000 ? 0 : 10_000);
+    brokeAt = Date.now();
+  });
 }
 
 function createDesk(voice: Voice): Desk {
@@ -173,20 +202,27 @@ function followSettings(core: Core, tell: (event: BrahmaEvent) => void): void {
     tell({ type: 'go', channel: HEAD, call });
   };
   const apply = (settings: Settings) => {
-    if (settings.shortcut !== before.shortcut) {
-      globalShortcut.unregisterAll();
-      if (settings.shortcut) globalShortcut.register(settings.shortcut, () => summon(false));
-    }
-    if (settings.openAtLogin !== before.openAtLogin && app.isPackaged) {
+    const { shortcut, openAtLogin, keepInTray } = before;
+    before = settings;
+    if (settings.openAtLogin !== openAtLogin && app.isPackaged) {
       app.setLoginItemSettings({ openAtLogin: settings.openAtLogin, args: ['--hidden'] });
     }
-    if (settings.keepInTray !== before.keepInTray) {
+    if (settings.keepInTray !== keepInTray) {
       tray?.destroy();
       tray = settings.keepInTray ? createTray(core, summon) : undefined;
     }
-    before = settings;
+    if (settings.shortcut !== shortcut) {
+      globalShortcut.unregisterAll();
+      if (settings.shortcut && !globalShortcut.register(settings.shortcut, () => summon(false))) {
+        throw new Trouble({ title: 'Another program uses that shortcut', fix: 'Press different keys, and they will bring Brahma up.' });
+      }
+    }
   };
-  apply(core.preferences.get());
+  try {
+    apply(core.preferences.get());
+  } catch (error) {
+    note(error); // Brahma works without a shortcut, too.
+  }
   core.bus.on((event) => {
     if (event.type === 'settings') apply(event.settings);
   });
