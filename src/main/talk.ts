@@ -110,7 +110,9 @@ export class Talk {
 
   /** What lies in the working folder is named from there, which is easier to read and to judge. */
   private ask({ agent, thread, folder, signal }: Errand, ask: Omit<Approval, 'id' | 'at' | 'agentId' | 'threadId'>) {
-    const detail = ask.detail?.startsWith(folder + path.sep) ? ask.detail.slice(folder.length + 1) : ask.detail;
+    // A file in the working folder is named from there. Anywhere else, the whole path is what matters.
+    const near = path.relative(folder, ask.detail ?? '');
+    const detail = near && !near.startsWith('..') && !path.isAbsolute(near) && path.isAbsolute(ask.detail!) ? near : ask.detail;
     return this.approvals.ask({ ...ask, detail, agentId: agent.id, threadId: thread.id, missionId: thread.missionId }, signal);
   }
 
