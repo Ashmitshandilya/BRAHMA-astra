@@ -81,6 +81,8 @@ export class Call {
       if (this.ended) return this.line.close();
       this.mic = await Mic.open((samples) => this.line?.send({ type: 'sound', samples }));
       if (this.ended) return this.mic.close();
+      // Its owner may have pressed Mute while the call was still connecting.
+      this.mic.muted = useCall.getState().muted;
     } catch (error) {
       return this.fail(error);
     }
@@ -295,21 +297,23 @@ function problemOf(error: unknown): Problem {
   };
 }
 
-/** Lets the owner hear a voice before choosing it. */
+/** Lets the owner hear a voice before choosing it. Done once it has finished speaking. */
 export async function hear(voice: number, speed: number): Promise<void> {
   const speaker = new Speaker();
-  const done = () => {
-    line?.close();
-    speaker.close();
-  };
   let line: Line | undefined;
   try {
-    line = await Line.open((message) => {
-      if (message.type === 'speech') speaker.play(message.samples as Float32Array<ArrayBuffer>, message.rate, () => undefined, done);
+    await new Promise<void>((done, failed) => {
+      const listen = (message: FromVoice) => {
+        if (message.type === 'speech') speaker.play(message.samples as Float32Array<ArrayBuffer>, message.rate, () => undefined, done);
+        else if (message.type === 'broken') failed(new Error(message.detail));
+      };
+      Line.open(listen).then((open) => {
+        line = open;
+        line.send({ type: 'say', id: 1, text: `${hail()}. Muse has reported, and it is good news.`, voice, speed });
+      }, failed);
     });
-    line.send({ type: 'say', id: 1, text: `${hail()}. Muse has reported, and it is good news.`, voice, speed });
-  } catch (error) {
-    done();
-    throw error;
+  } finally {
+    line?.close();
+    speaker.close();
   }
 }
