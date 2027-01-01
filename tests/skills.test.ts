@@ -1,11 +1,11 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Bus } from '../src/main/bus';
 import { parseSkill, Skills } from '../src/main/skills';
 import { Store } from '../src/main/store';
+import { place } from './helpers/place';
 
 const SKILL = '---\nname: tidy-notes\ndescription: Tidies notes.\n---\n\nSort them.';
 
@@ -29,7 +29,7 @@ describe('the library', () => {
   let skills: Skills;
 
   beforeEach(async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'brahma-skills-'));
+    root = await place();
     await mkdir(path.join(root, 'found', 'theirs', 'scripts'), { recursive: true });
     await writeFile(path.join(root, 'found', 'theirs', 'SKILL.md'), '---\nname: theirs\ndescription: From elsewhere.\n---\nDo it.');
     await writeFile(path.join(root, 'found', 'theirs', 'scripts', 'run.py'), 'print(1)');
@@ -38,10 +38,7 @@ describe('the library', () => {
     await skills.begin(path.resolve('resources/skills'));
   });
 
-  afterEach(async () => {
-    store.close();
-    await rm(root, { recursive: true });
-  });
+  afterEach(() => store.close());
 
   it('starts with its own skills on, and the ones it found off until their owner allows them', async () => {
     expect(skills.enabled().map((skill) => skill.name)).toEqual(['change-code-safely', 'compare-options', 'find-leads', 'one-page-brief']);

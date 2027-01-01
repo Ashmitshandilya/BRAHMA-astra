@@ -1,15 +1,13 @@
-import { mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Keys } from '../src/main/keys';
 import { vault } from './helpers/home';
-
-const place = async () => path.join(await mkdtemp(path.join(tmpdir(), 'brahma-keys-')), 'keys.json');
+import { place } from './helpers/place';
 
 describe('API keys', () => {
   it('are kept, but never written down in the open', async () => {
-    const file = await place();
+    const file = path.join(await place(), 'keys.json');
     const keys = new Keys(file, vault);
     await keys.load();
     await keys.set('claude', 'sk-secret');
@@ -22,7 +20,7 @@ describe('API keys', () => {
   });
 
   it('are only remembered until Brahma closes when this PC cannot encrypt', async () => {
-    const file = await place();
+    const file = path.join(await place(), 'keys.json');
     const keys = new Keys(file, { ...vault, isAsyncEncryptionAvailable: async () => false });
     await keys.set('claude', 'sk-secret');
     expect(keys.get('claude')).toBe('sk-secret');
@@ -30,7 +28,7 @@ describe('API keys', () => {
   });
 
   it('that another Windows account sealed are asked for again', async () => {
-    const file = await place();
+    const file = path.join(await place(), 'keys.json');
     const keys = new Keys(file, vault);
     await keys.set('claude', 'sk-secret');
     const other = new Keys(file, { ...vault, decryptStringAsync: async () => Promise.reject(new Error('no')) });

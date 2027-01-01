@@ -1,14 +1,12 @@
-import { chmod, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { chmod, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ApprovalAnswer, Connection, ConnectionKind } from '@shared/types';
 import type { Ask, Job, JobEvent, Link } from '../../src/main/connect/connector';
-
-export const folder = () => mkdtemp(path.join(tmpdir(), 'brahma-job-'));
+import { place } from './place';
 
 /** A stand-in for a command-line agent: a small script with this body. */
 export async function program(body: string): Promise<string> {
-  const file = path.join(await folder(), 'agent.mjs');
+  const file = path.join(await place(), 'agent.mjs');
   const lines = "import { createInterface } from 'node:readline';\nconst lines = createInterface({ input: process.stdin });\n";
   const send = 'const send = (message) => process.stdout.write(`${JSON.stringify(message)}\\n`);\n';
   await writeFile(file, `#!${process.execPath}\n${lines}${send}${body}`);
@@ -39,7 +37,7 @@ export async function job(change: Partial<Job> = {}, answer: ApprovalAnswer = { 
   const full: Job = {
     system: 'Be useful.',
     turns: [{ role: 'user', text: 'Hello' }],
-    folder: await folder(),
+    folder: await place(),
     reads: [],
     access: 'ask',
     team: [],

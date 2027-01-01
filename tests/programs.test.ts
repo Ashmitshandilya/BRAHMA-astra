@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { acpAgent } from '../src/main/connect/acp';
 import { claudeCode } from '../src/main/connect/claude-code';
 import { codex } from '../src/main/connect/codex';
-import { folder, job, link, program } from './helpers/job';
+import { job, link, program } from './helpers/job';
+import { place } from './helpers/place';
 
 /* The agents that run as programs on this PC, played by small scripts that speak the same language. */
 
@@ -182,7 +183,7 @@ describe('an agent that speaks the Agent Client Protocol', () => {
   });
 
   it('opens what was handed over, also piece by piece, and nothing else', async () => {
-    const [handed, other] = [path.join(await folder(), 'woods.txt'), path.join(await folder(), 'private.txt')];
+    const [handed, other] = [path.join(await place(), 'woods.txt'), path.join(await place(), 'private.txt')];
     await writeFile(handed, 'oak\nash\nelm\nfir');
     await writeFile(other, 'secret');
     const command = await agent(`

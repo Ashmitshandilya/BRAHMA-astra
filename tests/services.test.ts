@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { anthropic } from '../src/main/connect/anthropic';
 import { ollama } from '../src/main/connect/ollama';
 import { openai } from '../src/main/connect/openai';
-import { folder, job, link } from './helpers/job';
+import { job, link } from './helpers/job';
+import { place } from './helpers/place';
 import { read, Service } from './helpers/service';
 
 const open: { close(): void }[] = [];
@@ -139,7 +140,7 @@ describe('Claude through an API key', () => {
   });
 
   it('accepts a no, and never leaves its folder', async () => {
-    const outside = path.join(await folder(), 'secret.txt');
+    const outside = path.join(await place(), 'secret.txt');
     await writeFile(outside, 'secret');
     const { job: work, asks } = await job({}, { optionId: 'deny' });
     await symlink(path.dirname(outside), path.join(work.folder, 'way-out'));
@@ -157,7 +158,7 @@ describe('Claude through an API key', () => {
   });
 
   it('can read what was attached', async () => {
-    const given = await folder();
+    const given = await place();
     await writeFile(path.join(given, 'wishes.txt'), '140 cm');
     const { asked, to } = await claude(stream([{ type: 'tool_use', id: 't1', name: 'read_file', input: { path: path.join(given, 'wishes.txt') } }], 'tool_use'));
     const { job: work } = await job({ reads: [given] });

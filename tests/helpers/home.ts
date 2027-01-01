@@ -1,9 +1,8 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createApi, type Desk } from '../../src/main/api';
 import { Core } from '../../src/main/core';
 import type { BrahmaEvent, Message, Mission } from '@shared/types';
+import { place } from './place';
 
 /** A vault like the one Windows provides, without the secrecy. */
 export const vault = {
@@ -35,7 +34,7 @@ process.env.PATH = '';
 
 /** A whole Brahma in a temporary folder, without a window. */
 export async function home(folder?: string) {
-  const root = folder ?? (await mkdtemp(path.join(tmpdir(), 'brahma-test-')));
+  const root = folder ?? (await place());
   const places = { data: root, work: path.join(root, 'work'), starters: path.resolve('resources/skills') };
   const core = new Core(places, vault, 'Raven');
   await core.begin();
@@ -61,10 +60,7 @@ export async function home(folder?: string) {
     messages: (threadId: string): Message[] => core.store.messages(threadId),
     /** The newest mission. */
     mission: (): Mission | undefined => core.missions.list()[0],
-    close: async () => {
-      await core.end();
-      await rm(root, { recursive: true, force: true });
-    },
+    close: () => core.end(),
   };
 }
 
