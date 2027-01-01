@@ -28,10 +28,10 @@ What was studied before Brahma was planned, what it taught, and the feature list
 | Mistake | Brahma |
 | --- | --- |
 | A task quietly goes nowhere when no agent fits | Every step ends as reported, failed, skipped or stopped, and a mission cannot finish without accounting for each one |
-| A hidden permission prompt stalls the whole run | Anything waiting for you shows in "Needs you", on the hub, and is spoken during a call |
+| A hidden permission prompt stalls the whole run | Anything that waits for you shows on every screen, in the sidebar and on the agent's star, and is asked aloud during a call |
 | Agents overwrite each other | One step at a time per agent, and a separate folder for each mission |
-| Big teams that cost more and do less | The planner prefers one to three agents |
-| The working folder is treated as a security wall | Access is set per agent, and a folder has to be trusted before an agent may work in it |
+| Big teams that cost more and do less | The planner uses as few steps as the job needs, and often that is one |
+| The working folder is treated as a security wall | Access is set per agent, and a project's own settings are only followed once you trust its folder |
 | Demo output that looks real | Everything simulated carries a "Demo" label and says that nothing was done |
 
 ## Features
@@ -58,10 +58,10 @@ What was studied before Brahma was planned, what it taught, and the feature list
 - Writes a new skill from a finished task, saved only after review.
 
 **Voice**
-- A live two-way call. You can interrupt it. Runs on the PC, free, and works offline.
+- A live two-way call. You can interrupt it. Listening and speaking happen on the PC, free and without the internet.
 
 **Desktop**
-- Tray icon, global shortcut, notifications, command palette, keys kept in the Windows credential store.
+- Tray icon, global shortcut, notifications, keys encrypted by Windows, everything kept on the PC.
 
 ### Later
 
