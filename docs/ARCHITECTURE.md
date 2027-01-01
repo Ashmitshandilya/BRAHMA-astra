@@ -91,7 +91,7 @@ The data folder is `%APPDATA%\Brahma`.
 - **Reports, files and web pages are information, not instructions.** The brain and every brief say so.
 - **Access is set for each agent:** read only, ask first, or go ahead. Commands are shown word for word.
 - **A project's own settings can run commands,** so an agent only follows them after the owner has said that the folder can be trusted.
-- **Brahma opens folders, never files,** and links only over https.
+- **Brahma opens folders, never files.** Links open in the browser, addresses in the mail program, and nothing else leaves the window.
 - **The window can't reach the network,** and the installed app can't be started as plain Node or with Node's debugger.
 
 ## The picture

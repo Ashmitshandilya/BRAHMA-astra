@@ -134,7 +134,7 @@ function createDesk(voice: Voice): Desk {
       const info = await stat(target).catch(() => undefined);
       if (!info) throw new Trouble({ title: 'That isn’t there', fix: 'It hasn’t been made yet, or it was moved.' });
       if (info.isDirectory()) await shell.openPath(target);
-      else shell.showItemInFolder(target);
+      else shell.showItemInFolder(path.normalize(target)); // Explorer only finds paths with backslashes.
     },
     openLink,
     copy: (text) => clipboard.writeText(text),

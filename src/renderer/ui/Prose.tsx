@@ -24,7 +24,7 @@ const marked = new Marked(
         return `<div class="table"><table><thead>${row(token.header, 'th')}</thead><tbody>${token.rows.map((cells) => row(cells, 'td')).join('')}</tbody></table></div>`;
       },
       // Pictures could call home from inside an answer, so only their description is shown.
-      image: ({ text, href }) => `<a href="${encodeURI(href)}">${escape(text || 'Picture')}</a>`,
+      image: ({ text, href }) => `<a href="${escape(href)}">${escape(text || 'Picture')}</a>`,
     },
   },
 );

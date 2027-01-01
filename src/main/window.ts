@@ -108,6 +108,10 @@ export function isOurs(frame: Electron.WebFrameMain | null, window: BrowserWindo
   return frame !== null && frame === window.webContents.mainFrame && new URL(frame.url).origin === new URL(DEV_URL ?? ORIGIN).origin;
 }
 
+const OUTSIDE = new Set(['https:', 'http:', 'mailto:']);
+
+/** Pages open in the browser and addresses in the mail program. Nothing else leaves the window. */
 export function openLink(url: string): void {
-  if (/^https:\/\//i.test(url)) void shell.openExternal(url);
+  const link = URL.parse(url);
+  if (link && OUTSIDE.has(link.protocol)) void shell.openExternal(link.href);
 }
