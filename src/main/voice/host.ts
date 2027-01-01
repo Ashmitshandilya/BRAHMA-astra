@@ -64,7 +64,8 @@ export class Voice {
   }
 
   /** Opens a direct line between the window and the engine. */
-  open(window: WebContents): void {
+  async open(window: WebContents): Promise<void> {
+    if (!this.engine && this.now.state === 'ready' && !(await isInstalled(this.folder))) this.change({ state: 'missing', progress: 0 });
     if (this.now.state !== 'ready') {
       throw new Trouble({ title: 'The voice isn’t installed yet', fix: `Download it once (${MEGABYTES} MB), then call again.` });
     }

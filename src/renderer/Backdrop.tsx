@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import type { Agent } from '@shared/types';
 import { BAR, columnFor, isRoomy, SIDE, useHeight, useWidth } from './layout';
 import { type Frame, type Mood, Stage, type Star, type View } from './scene/stage';
@@ -15,24 +15,26 @@ interface Shot {
   focus?: string;
   /** How much the picture steps back so that words can be read on top of it. */
   dark: number;
+  /** Whose marks are shown on their stars. */
+  marks: 'all' | 'one' | 'none';
 }
 
 function shotFor(place: Place, over: 'intro' | 'call' | undefined, width: number, height: number): Shot {
   const free = width - SIDE;
-  if (over === 'intro') return { view: 'call', frame: { x: 0, y: 0, width, height: height * 0.6 }, dark: 0 };
-  if (over === 'call') return { view: 'call', frame: { x: 0, y: BAR, width, height: height - 330 }, dark: 0 };
+  const talking = threadOf(place) !== undefined;
+  if (over === 'intro') return { view: 'call', frame: { x: 0, y: 0, width, height: height * 0.6 }, dark: 0, marks: 'none' };
+  if (over === 'call') return { view: 'call', frame: { x: 0, y: BAR, width, height: height - 330 }, dark: 0, marks: 'all' };
   if (place.page === 'hub') {
-    const talking = Boolean(place.threadId);
     if (talking && isRoomy(width)) {
-      return { view: 'hub', frame: { x: SIDE, y: BAR, width: free - columnFor(width), height: height - BAR - 24 }, dark: 0 };
+      return { view: 'hub', frame: { x: SIDE, y: BAR, width: free - columnFor(width), height: height - BAR - 24 }, dark: 0, marks: 'all' };
     }
-    return { view: 'hub', frame: { x: SIDE, y: 54, width: free, height: height - 354 }, dark: talking ? 0.68 : 0 };
+    return { view: 'hub', frame: { x: SIDE, y: 54, width: free, height: height - 354 }, dark: talking ? 0.68 : 0, marks: talking ? 'none' : 'all' };
   }
   if (place.page === 'agent') {
-    const frame = { x: SIDE, y: 0, width: free, height: place.threadId ? 120 : height * 0.56 };
-    return { view: 'agent', frame, focus: place.id, dark: place.threadId ? 0.5 : 0.1 };
+    const frame = { x: SIDE, y: 0, width: free, height: talking ? 120 : height * 0.56 };
+    return { view: 'agent', frame, focus: place.id, dark: talking ? 0.5 : 0.1, marks: talking ? 'none' : 'one' };
   }
-  return { view: 'sky', frame: { x: SIDE, y: 0, width: free, height }, dark: 0.55 };
+  return { view: 'sky', frame: { x: SIDE, y: 0, width: free, height }, dark: 0.55, marks: 'none' };
 }
 
 const REST: Mood = { open: 0.92, glow: 1, lift: 0.35 };
@@ -64,7 +66,7 @@ export function Backdrop({ intro }: { intro?: 'bud' | 'open' }) {
     try {
       made = new Stage(canvas.current!);
     } catch {
-      document.body.dataset.flat = ''; // No graphics here. A still picture of the sky takes its place.
+      document.body.dataset.flat = ''; // No graphics here. A still of the scene takes its place.
       return;
     }
     scene.stage = made;
@@ -109,7 +111,7 @@ export function Backdrop({ intro }: { intro?: 'bud' | 'open' }) {
   useEffect(() => stage?.show(stars), [stage, stars]);
 
   const shot = shotFor(place, intro ? 'intro' : calling === 'open' ? 'call' : undefined, width, height);
-  const { view, focus, dark } = shot;
+  const { view, focus, dark, marks } = shot;
   const { x, y, width: w, height: h } = shot.frame;
   useEffect(() => stage?.look(view, { x, y, width: w, height: h }, focus), [stage, view, focus, x, y, w, h]);
   useEffect(() => stage?.darken(dark), [stage, dark]);
@@ -118,11 +120,10 @@ export function Backdrop({ intro }: { intro?: 'bud' | 'open' }) {
   const mood = intro === 'bud' ? BUD : thinking ? THINKING : busy ? WORKING : REST;
   useEffect(() => stage?.feelLike(mood), [stage, mood]);
 
-  const seen = !stage || intro ? 'none' : view === 'agent' ? 'one' : view === 'hub' && dark > 0 ? 'none' : view === 'sky' ? 'none' : 'all';
   return (
-    <div className="backdrop">
+    <div className="backdrop" style={{ '--dark': dark } as CSSProperties}>
       <canvas ref={canvas} data-water />
-      <div className="stars" data-seen={seen}>
+      <div className="stars" data-seen={marks}>
         {stage && agents.map((agent) => <Star key={agent.id} agent={agent} stage={stage} focused={focus === agent.id} />)}
       </div>
     </div>

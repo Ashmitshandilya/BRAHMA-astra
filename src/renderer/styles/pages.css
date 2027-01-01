@@ -1,17 +1,7 @@
 /* ---------- An agent's own channel, under its star ---------- */
 
-/* Behind a conversation the flower steps back, so that every word can be read. */
-.agent-page[data-talking='true']::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 0 var(--side);
-  background: linear-gradient(90deg, transparent, rgb(5 8 15 / 0.82) 24%, rgb(5 8 15 / 0.82) 76%, transparent);
-  animation: fade-in 0.6s;
-}
-
 .agent-page .conversation {
   top: 136px;
-  left: var(--side);
 }
 
 .above {
@@ -24,6 +14,14 @@
   gap: 8px;
   text-align: center;
   animation: appear 0.6s var(--soft);
+}
+
+.above::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -50px -40px -60px;
+  background: radial-gradient(closest-side, rgb(5 8 15 / 0.78), transparent);
 }
 
 .above h1 {

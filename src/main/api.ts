@@ -17,7 +17,7 @@ export interface Desk {
     status(): VoiceStatus;
     install(): void;
     remove(): Promise<void>;
-    open(): void;
+    open(): Promise<void>;
     close(): void;
   };
   pickFolder(title: string): Promise<string | null>;
@@ -202,8 +202,8 @@ export function createApi(core: Core, desk: Desk): Handlers {
 
     installVoice: () => desk.voice.install(),
     removeVoice: () => desk.voice.remove(),
-    openVoice() {
-      desk.voice.open();
+    async openVoice() {
+      await desk.voice.open();
       head.onCall = true;
     },
     closeVoice() {

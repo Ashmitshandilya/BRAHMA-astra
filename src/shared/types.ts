@@ -154,6 +154,8 @@ export interface Usage {
 export interface Problem {
   title: string;
   fix: string;
+  /** The technical reason, for whoever has to look into it. */
+  reason?: string;
   action?: 'connect' | 'retry' | 'brain';
 }
 

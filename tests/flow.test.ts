@@ -3,6 +3,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { HEAD } from '@shared/types';
 import { type Home, home } from './helpers/home';
+import { program } from './helpers/job';
 import { type Ask, Service } from './helpers/service';
 
 /* The whole way a task goes: from the owner's words to a plan, to the agents, and back to the owner. */
@@ -178,6 +179,30 @@ describe('a task', () => {
     await it_.until(() => it_.messages(threadId).at(-1)?.state === 'done' && it_.messages(threadId).length === 2);
     expect(muse.asks[0]!.last).toContain('## Skill: compare-options');
     expect(it_.messages(threadId)[0]!.text).toBe('Use /compare-options and/or your head.');
+  });
+
+  it('opens the folder of a skill to the agent, and names files from the working folder when it asks', async () => {
+    const sketch = path.join(it_.root, 'sketch');
+    await mkdir(sketch);
+    await writeFile(path.join(sketch, 'SKILL.md'), '---\nname: sketch\ndescription: Draws things.\n---\nStart with shapes.md.');
+    await writeFile(path.join(sketch, 'shapes.md'), 'Circles first.');
+    const skill = await it_.api.importSkill(sketch);
+    const command = await program(`
+      lines.on('line', (line) => {
+        const message = JSON.parse(line);
+        if (message.type === 'user') return send({ type: 'control_request', request_id: 'r', request: { subtype: 'can_use_tool', tool_name: 'Write', input: { file_path: process.cwd() + '/out/plan.md' } } });
+        const text = process.argv.join('|');
+        send({ type: 'stream_event', event: { type: 'content_block_start', content_block: { type: 'text' } } });
+        send({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } });
+        send({ type: 'result', subtype: 'success', result: text, usage: { input_tokens: 1, output_tokens: 1 } });
+      });`);
+    await it_.api.connectAgent('claude', { kind: 'claude-code', command });
+    const { threadId } = await it_.api.send({ channel: 'claude', text: 'Use /sketch for the stand.' });
+    const approval = await it_.until(() => it_.core.approvals.list()[0]);
+    expect(approval).toMatchObject({ title: 'Claude wants to write a file', detail: path.join('out', 'plan.md') });
+    it_.api.answerApproval(approval.id, { optionId: 'allow' });
+    const answer = await it_.until(() => it_.messages(threadId).find((said) => said.author === 'claude' && said.state === 'done'));
+    expect(answer.text).toContain(`|--add-dir|${skill.path}`);
   });
 
   it('remembers what it is told, once', async () => {

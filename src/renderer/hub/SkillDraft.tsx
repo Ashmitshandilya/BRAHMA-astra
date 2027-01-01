@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { brahma } from '../bridge';
 import { attempt, go } from '../state';
 import { Button } from '../ui/controls';
+import { titled } from '../words';
 
 /** A skill Brahma wrote down from finished work. It counts only once its owner has read and saved it. */
 export function SkillDraft({ text }: { text: string }) {
@@ -19,7 +20,7 @@ export function SkillDraft({ text }: { text: string }) {
         {saved ? (
           <>
             <span className="good">
-              <Check size={16} /> Saved as {saved}
+              <Check size={16} /> Saved as “{titled(saved)}”
             </span>
             <Button look="plain" onClick={() => go({ page: 'library' })}>
               See all skills

@@ -79,7 +79,7 @@ function Theirs({ message, latest, follows }: Props) {
         {text ? <Prose text={text} live={streaming} /> : streaming && <Thinking message={message} />}
         {problem && <Trouble problem={problem} message={message} />}
         {message.state === 'stopped' && <p className="aside">Stopped.</p>}
-        {message.author === 'brahma' && missionId && !digest && !skillDraft && <Plan missionId={missionId} />}
+        {message.author === 'brahma' && missionId && !digest && skillDraft === undefined && <Plan missionId={missionId} />}
         {skillDraft && <SkillDraft text={skillDraft} />}
         {remembered && remembered.length > 0 && <Remembered notes={remembered} />}
         {latest && moves && moves.length > 0 && (
@@ -99,7 +99,7 @@ function Theirs({ message, latest, follows }: Props) {
 
 function Thinking({ message }: { message: Message }) {
   const name = useAgent(message.author)?.name;
-  const words = message.digest ? 'Reading the reports' : name ? `${name} is working` : 'Thinking';
+  const words = message.digest ? 'Reading the reports' : message.skillDraft !== undefined ? 'Writing the skill' : name ? `${name} is working` : 'Thinking';
   return (
     <p className="thinking">
       <span>{words}</span>

@@ -32,7 +32,7 @@ function OnCall({ small }: { small: boolean }) {
     if (small) return;
     const press = (event: KeyboardEvent) => {
       if (document.querySelector('dialog[open], :popover-open')) return;
-      if (event.key === 'Escape') useBrahma.setState({ calling: 'small' });
+      if (event.key === 'Escape') useBrahma.setState({ calling: useCall.getState().problem ? undefined : 'small' });
       else if (event.key.toLowerCase() === 'm' && !(event.target as HTMLElement).closest('input, textarea')) mute();
     };
     window.addEventListener('keydown', press);
@@ -61,6 +61,7 @@ function Full({ muted, onMute, onAgain }: { muted: boolean; onMute: () => void; 
           <div className="call-words">
             <h2>{problem.title}</h2>
             <p>{problem.fix}</p>
+            {problem.reason && <small>{problem.reason}</small>}
             <div className="row">
               <Button look="main" onClick={onAgain}>
                 Call again
@@ -182,10 +183,14 @@ function Small({ muted, onMute }: { muted: boolean; onMute: () => void }) {
     <motion.div className="call-small" role="region" aria-label="Call with Brahma" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }}>
       <Wave phase={phase} muted={muted} />
       <span>{problem ? problem.title : muted ? 'Muted' : WORDS[phase]}</span>
-      {!problem && <Clock />}
-      <IconButton label={muted ? 'Unmute' : 'Mute'} tip="below" onClick={onMute}>
-        {muted ? <MicOff size={16} /> : <Mic size={16} />}
-      </IconButton>
+      {!problem && (
+        <>
+          <Clock />
+          <IconButton label={muted ? 'Unmute' : 'Mute'} tip="below" onClick={onMute}>
+            {muted ? <MicOff size={16} /> : <Mic size={16} />}
+          </IconButton>
+        </>
+      )}
       <IconButton label="Back to the call" tip="below" onClick={() => useBrahma.setState({ calling: 'open' })}>
         <Maximize2 size={15} />
       </IconButton>
@@ -200,6 +205,11 @@ function Small({ muted, onMute }: { muted: boolean; onMute: () => void }) {
 function FirstCall() {
   const { state, progress, megabytes, detail } = useBrahma((now) => now.voice);
   const installing = state === 'installing';
+  useEffect(() => {
+    const press = ({ key }: KeyboardEvent) => key === 'Escape' && hangUp();
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
+  }, []);
   return (
     <motion.section className="call" aria-label="Call Brahma" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
       <div className="call-foot">
@@ -221,7 +231,9 @@ function FirstCall() {
             </div>
           )}
           <div className="row">
-            {!installing && (
+            {installing ? (
+              <Button onClick={hangUp}>Look around meanwhile</Button>
+            ) : (
               <Button look="main" icon={<Download size={17} />} onClick={() => void attempt(brahma.installVoice())}>
                 {state === 'failed' ? 'Try the download again' : 'Download the voice'}
               </Button>

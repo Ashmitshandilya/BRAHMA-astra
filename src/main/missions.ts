@@ -310,7 +310,7 @@ export class Missions {
       system: agentPrompt(agent, this.preferences.get().ownerName, mission.folder, true),
       folder: mission.folder,
       ownFolder: mission.ownFolder,
-      reads: foldersOf(mission.attachments),
+      reads: [...foldersOf(mission.attachments), ...this.skills.foldersOf(step.skills ?? [])],
       demo: mission.demo,
       signal,
     });

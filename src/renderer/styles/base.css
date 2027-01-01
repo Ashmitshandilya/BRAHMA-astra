@@ -55,7 +55,7 @@ body {
 
 /* Where the scene can't be drawn, a still picture of the same sky stands in for it. */
 body[data-flat] {
-  background: var(--abyss) url('../assets/sky.webp') 62% 40% / auto 150% no-repeat;
+  background: var(--abyss) url('../assets/still.webp') center / cover no-repeat;
 }
 
 button,
@@ -161,6 +161,10 @@ svg {
   height: 100%;
 }
 
+body[data-flat] .backdrop {
+  background: rgb(4 6 11 / calc(var(--dark) * 1.4));
+}
+
 body[data-flat] .backdrop canvas {
   display: none;
 }
@@ -195,6 +199,7 @@ body[data-flat] .backdrop canvas {
   position: absolute;
   inset: var(--bar) 0 0 var(--side);
   overflow-y: auto;
+  scrollbar-gutter: stable;
   pointer-events: auto;
 }
 

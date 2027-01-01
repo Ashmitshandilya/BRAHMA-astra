@@ -35,6 +35,9 @@ export const count = (n: number, one: string, many = `${one}s`): string => `${n}
 /** “Muse, Claude and ChatGPT” */
 export const list = (names: string[]): string => new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(names);
 
+/** “find-leads” the way people would write it: “Find leads”. */
+export const titled = (skill: string): string => (skill.charAt(0).toUpperCase() + skill.slice(1)).replaceAll('-', ' ');
+
 export const BILLING: Record<Billing, string> = {
   plan: 'Uses your plan',
   'per-use': 'Billed per use',

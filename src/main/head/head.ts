@@ -212,6 +212,7 @@ export class Head {
     this.threads.drop(message);
     const mission = this.missions.find(message.missionId);
     if (message.digest && mission) return this.digest(mission);
+    if (message.skillDraft !== undefined && mission) return this.learn(mission);
     const question = this.store.messages(message.threadId).findLast((candidate) => candidate.author === 'owner');
     if (question) await this.receive(this.threads.get(message.threadId), question);
   }
@@ -219,17 +220,17 @@ export class Head {
   /** Writes a skill from a finished mission. It is only saved after its owner has read it. */
   learn(mission: Mission): Promise<void> {
     return this.inTurn(mission.threadId, false, async (signal) => {
-      const live = this.write(mission.threadId, { missionId: mission.id });
+      const live = this.write(mission.threadId, { missionId: mission.id, skillDraft: '' });
       try {
         if (!this.brain()) {
           live.say('I can write a skill once a real AI is connected.');
           live.finish();
           return;
         }
-        live.say('Here is what I’d keep from this. Read it through, change what you like, and save it if it’s right.');
         const prompt = learnPrompt(this.preferences.get().ownerName, mission, this.reports(mission, this.room().report));
         let draft = '';
         await this.ask('You write clear, reusable instructions for AI agents.', [{ role: 'user', text: prompt }], signal, (text) => (draft += text));
+        live.say('Here is what I’d keep from this. Read it through, change what you like, and save it if it’s right.');
         live.finish({ skillDraft: draft.replace(/^```\w*\n|\n```\s*$/g, '').trim() });
       } catch (error) {
         this.fail(live, error, signal);

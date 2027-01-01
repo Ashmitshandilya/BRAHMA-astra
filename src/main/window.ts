@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BrowserWindow, protocol, session, shell } from 'electron';
+import { BrowserWindow, Menu, type MenuItemConstructorOptions, protocol, session, shell } from 'electron';
 
 const ORIGIN = 'app://brahma';
 const PAGES = path.join(import.meta.dirname, '../renderer');
@@ -54,8 +54,11 @@ export function servePages(): void {
       return new Response(null, { status: 404 });
     }
   });
-  // The microphone is the only thing the window may ask for, and only for a call.
   const { defaultSession } = session;
+  // Without this, Electron fetches a dictionary from Google on every start.
+  defaultSession.setSpellCheckerEnabled(false);
+  defaultSession.setSpellCheckerLanguages([]);
+  // The microphone is the only thing the window may ask for, and only for a call.
   defaultSession.setPermissionRequestHandler((_, permission, answer, details) => {
     const types = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
     answer(permission === 'media' && types.every((type) => type === 'audio'));
@@ -86,6 +89,16 @@ export function createWindow(icon: string): BrowserWindow {
   window.removeMenu();
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
+  window.webContents.on('context-menu', (_, { isEditable, selectionText, editFlags }) => {
+    const write: MenuItemConstructorOptions[] = [
+      { role: 'cut', label: 'Cut', enabled: editFlags.canCut },
+      { role: 'copy', label: 'Copy', enabled: editFlags.canCopy },
+      { role: 'paste', label: 'Paste', enabled: editFlags.canPaste },
+      { role: 'selectAll', label: 'Select all' },
+    ];
+    if (isEditable) Menu.buildFromTemplate(write).popup({ window });
+    else if (selectionText.trim()) Menu.buildFromTemplate([{ role: 'copy', label: 'Copy' }]).popup({ window });
+  });
   void window.loadURL(DEV_URL ?? `${ORIGIN}/`);
   return window;
 }

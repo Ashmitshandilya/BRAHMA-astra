@@ -23,9 +23,9 @@ export function Conversation({ threadId }: { threadId: string }) {
     toEnd();
   }, [threadId, messages !== undefined]);
 
-  // The owner's own words always come into view.
+  // The owner's own words always come into view, and so does a skill, because they just asked for it.
   const last = messages?.at(-1);
-  const mine = messages?.findLast(({ author }) => author === 'owner')?.id;
+  const mine = messages?.findLast(({ author, skillDraft }) => author === 'owner' || skillDraft !== undefined)?.id;
   useLayoutEffect(() => {
     following.current = true;
     toEnd('smooth');

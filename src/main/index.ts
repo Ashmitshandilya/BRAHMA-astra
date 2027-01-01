@@ -107,8 +107,8 @@ function createDesk(voice: Voice): Desk {
       status: () => voice.status(),
       install: () => voice.install(),
       remove: () => voice.remove(),
-      open() {
-        voice.open(window.webContents);
+      async open() {
+        await voice.open(window.webContents);
         // A call goes on while the window is behind others or minimised.
         window.webContents.setBackgroundThrottling(false);
       },

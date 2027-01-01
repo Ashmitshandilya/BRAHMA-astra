@@ -18,7 +18,7 @@ const desk: Desk = {
     status: () => ({ state: 'missing', progress: 0, megabytes: 1 }),
     install: () => undefined,
     remove: async () => undefined,
-    open: () => undefined,
+    open: async () => undefined,
     close: () => undefined,
   },
   pickFolder: async () => null,

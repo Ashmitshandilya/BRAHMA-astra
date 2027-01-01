@@ -7,7 +7,7 @@ import { Button, IconButton } from '../ui/controls';
 import { Elapsed } from '../ui/Elapsed';
 import { type Glow, Medallion } from '../ui/Medallion';
 import { Item, Menu } from '../ui/Menu';
-import { count, lasting, list, standing } from '../words';
+import { count, lasting, list, standing, titled } from '../words';
 import { Handoff } from './Handoff';
 
 /** A task as it moves: who does what, how far they are, and whatever needs a decision. */
@@ -113,7 +113,7 @@ function StepRow({ step, mission }: { step: Step; mission: Mission }) {
 
 function StepLine({ step, reads }: { step: Step; reads: string[] }) {
   const doing = useBrahma((state) => state.doing[step.threadId ?? '']);
-  const { status, startedAt, endedAt, problem, why } = step;
+  const { status, startedAt, endedAt, problem, why, skills = [] } = step;
   if (status === 'working') {
     return (
       <small className="alive">
@@ -138,7 +138,8 @@ function StepLine({ step, reads }: { step: Step; reads: string[] }) {
     );
   }
   const after = reads.length ? `Starts when ${list(reads)} ${reads.length > 1 ? 'have' : 'has'} reported` : undefined;
-  return <small>{[why, after].filter(Boolean).join('. ')}</small>;
+  const way = skills.length ? `Uses the skill ${list(skills.map((name) => `“${titled(name)}”`))}` : undefined;
+  return <small>{[why, after, way].filter(Boolean).join('. ')}</small>;
 }
 
 /** What can be done about a step that failed. */

@@ -26,7 +26,11 @@ export function AgentPage({ place }: { place: Extract<Place, { page: 'agent' }> 
       style={{ '--dock': `${height}px`, '--hue': agent.hue } as CSSProperties}
       aria-label={agent.name}
     >
-      {threadId && <Conversation key={threadId} threadId={threadId} />}
+      {threadId && (
+        <div className="talk">
+          <Conversation key={threadId} threadId={threadId} />
+        </div>
+      )}
       <Above agent={agent} threadId={threadId} />
       <ThreadBar place={place} />
       <div className="dock" ref={dock}>

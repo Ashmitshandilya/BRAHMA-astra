@@ -146,7 +146,7 @@ export const AGENTS: AgentDef[] = [
       {
         kind: 'muse-code',
         label: 'Muse Code on this PC',
-        note: 'Uses the Meta sign-in you already have in Muse Code. Brahma never sees it.',
+        note: 'Uses the Meta sign-in you already have in Muse Code. Brahma never sees it. On a subscription, Meta trains on what you send until you turn Contributor mode off: type /settings in Muse Code.',
         billing: 'plan',
         command: 'muse',
         setup: [
@@ -209,7 +209,7 @@ export const PLUGINS: AgentDef[] = [
     strengths: 'Step-by-step reasoning, maths and code review at low cost.',
     mark: 'depths',
     hue: '#7ea2ff',
-    options: [openaiCompatible('DeepSeek API key', 'https://api.deepseek.com/v1', 'https://platform.deepseek.com/api_keys')],
+    options: [openaiCompatible('DeepSeek API key', 'https://api.deepseek.com', 'https://platform.deepseek.com/api_keys')],
     plugin: true,
   },
   {

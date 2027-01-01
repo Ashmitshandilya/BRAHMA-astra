@@ -52,6 +52,16 @@
   color: #c3c8da;
 }
 
+.call-words > small {
+  display: -webkit-box;
+  max-width: 560px;
+  overflow: hidden;
+  color: var(--haze);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .call-words > .row {
   margin-top: 8px;
 }
@@ -120,7 +130,8 @@
   flex: 1;
 }
 
-.call time {
+.call-bar time,
+.call-small time {
   font-variant-numeric: tabular-nums;
   color: var(--mist);
 }
@@ -198,6 +209,11 @@
 
 .call-small .wave {
   height: 17px;
+}
+
+/* Wide enough for every word it shows, so the bar keeps its size. */
+.call-small > span:nth-child(2) {
+  min-width: 60px;
 }
 
 .call-small .icon-button {

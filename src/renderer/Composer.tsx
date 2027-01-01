@@ -7,6 +7,7 @@ import { attempt, draftKey, go, type Place, send, threadOf, useAgent, useBrahma,
 import { IconButton } from './ui/controls';
 import { Medallion } from './ui/Medallion';
 import { Item, Menu } from './ui/Menu';
+import { condition } from './words';
 
 /** Something that can be named in a task: an agent with @, a skill with /. */
 interface Named {
@@ -18,7 +19,7 @@ interface Named {
 }
 
 const namedFrom = (agents: Agent[], skills: Skill[]): Named[] => [
-  ...agents.map((agent): Named => ({ sign: '@', name: agent.name, note: agent.role, hue: agent.hue, agent })),
+  ...agents.map((agent): Named => ({ sign: '@', name: agent.name, note: condition(agent), hue: agent.hue, agent })),
   ...skills.filter(({ enabled }) => enabled).map((skill): Named => ({ sign: '/', name: skill.name, note: skill.description, hue: '#f6a9c4' })),
 ];
 

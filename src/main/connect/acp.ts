@@ -1,11 +1,11 @@
 import * as acp from '@agentclientprotocol/sdk';
 import { readFile, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { setTimeout as wait } from 'node:timers/promises';
 import type { ActivityKind, Health } from '@shared/types';
 import { endTree, findProgram, start } from '../programs';
 import { asTranscript, type Connector, type Job, type JobResult, type Link, oneLine, Trouble } from './connector';
+import { inside } from './workshop';
 
 /* Any agent on this PC that speaks the open Agent Client Protocol. */
 
@@ -21,12 +21,6 @@ const KINDS: Record<string, ActivityKind> = {
 
 function program(link: Link): Promise<string | undefined> {
   return findProgram(link.connection.command || link.option.command || '');
-}
-
-function inside(folder: string, file: string): string {
-  const full = path.resolve(folder, file);
-  if (full !== folder && !full.startsWith(folder + path.sep)) throw new Error('That path is outside the working folder.');
-  return full;
 }
 
 async function run(link: Link, job: Job): Promise<JobResult> {
@@ -94,12 +88,14 @@ async function run(link: Link, job: Job): Promise<JobResult> {
       });
       return answer.optionId ? { outcome: { outcome: 'selected', optionId: answer.optionId } } : no;
     })
-    .onRequest(acp.methods.client.fs.readTextFile, async ({ params }) => ({
-      content: await readFile(inside(job.folder, params.path), 'utf8'),
-    }))
+    .onRequest(acp.methods.client.fs.readTextFile, async ({ params: { path, line, limit } }) => {
+      const text = await readFile(await inside([job.folder, ...job.reads], path), 'utf8');
+      const first = (line ?? 1) - 1;
+      return { content: line || limit ? text.split('\n').slice(first, limit ? first + limit : undefined).join('\n') : text };
+    })
     .onRequest(acp.methods.client.fs.writeTextFile, async ({ params }) => {
       if (!mayWrite) throw new Error('This agent may only read.');
-      await writeFile(inside(job.folder, params.path), params.content);
+      await writeFile(await inside([job.folder], params.path), params.content);
       return {};
     });
 

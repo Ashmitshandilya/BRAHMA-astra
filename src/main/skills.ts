@@ -150,6 +150,11 @@ export class Skills {
     return parts.join('\n\n');
   }
 
+  /** Where the other files of these skills lie, so that an agent may open them. */
+  foldersOf(names: string[]): string[] {
+    return this.enabled().flatMap(({ name, path: home, files }) => (names.includes(name) && files.length > 0 ? [home] : []));
+  }
+
   async save(text: string): Promise<Skill> {
     const { name, description, body } = parseSkill(text);
     const existing = this.find(name);

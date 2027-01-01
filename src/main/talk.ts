@@ -83,7 +83,7 @@ export class Talk {
       turns,
       session: kept?.key === sessionKey ? kept.id : undefined,
       folder,
-      reads: errand.reads,
+      reads: [...errand.reads, ...this.skills.foldersOf(this.skills.askedFor(turns.at(-1)!.text))],
       access: await this.accessFor(errand),
       team,
       pluginFolder: link.connection.kind === 'claude-code' ? await this.skills.pluginFor(team) : undefined,

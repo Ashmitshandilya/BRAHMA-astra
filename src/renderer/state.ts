@@ -157,8 +157,13 @@ function receive(event: BrahmaEvent): void {
       return change({ memory: event.memory });
     case 'settings':
       return change({ settings: event.settings });
-    case 'voice':
-      return change({ voice: event.voice });
+    case 'voice': {
+      const fetched = state.voice.state === 'installing' && !state.calling;
+      change({ voice: event.voice });
+      if (fetched && event.voice.state === 'ready') tell({ title: 'Brahma has its voice', fix: 'Press Call Brahma whenever you like.', tone: 'good' });
+      if (fetched && event.voice.state === 'failed') tell({ title: 'The voice didn’t arrive', fix: event.voice.detail!, tone: 'bad' });
+      return;
+    }
     case 'go':
       go(event.channel === HEAD ? { page: 'hub', threadId: event.threadId } : { page: 'agent', id: event.channel, threadId: event.threadId });
       if (event.call) change({ calling: 'open' });
@@ -178,9 +183,10 @@ function receiveMessage(message: Message): void {
   const { threadId, state } = message;
   inThread(threadId, (list) => replace(list, message));
   if (state === 'streaming') return;
-  const { doing, unread, threads, place } = now();
+  const { doing, unread, threads, place, calling } = now();
   const channel = threads.find(({ id }) => id === threadId)?.channel;
-  const missed = message.author !== 'owner' && !message.fromHead && threadOf(place) !== threadId;
+  const heard = calling !== undefined && channel === HEAD;
+  const missed = message.author !== 'owner' && !message.fromHead && !heard && threadOf(place) !== threadId;
   change({
     doing: without(doing, threadId),
     ...(channel && missed && !unread.includes(channel) && { unread: [...unread, channel] }),

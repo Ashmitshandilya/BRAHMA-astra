@@ -1,10 +1,10 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { acpAgent } from '../src/main/connect/acp';
 import { claudeCode } from '../src/main/connect/claude-code';
 import { codex } from '../src/main/connect/codex';
-import { job, link, program } from './helpers/job';
+import { folder, job, link, program } from './helpers/job';
 
 /* The agents that run as programs on this PC, played by small scripts that speak the same language. */
 
@@ -179,6 +179,20 @@ describe('an agent that speaks the Agent Client Protocol', () => {
     expect(asks[0]!.title).toBe('Agent wants to Write notes');
     expect(activity()).toEqual(['Write notes [running]', 'Write notes [done]']);
     expect(await readFile(path.join(work.folder, 'notes.md'), 'utf8')).toBe('oak');
+  });
+
+  it('opens what was handed over, also piece by piece, and nothing else', async () => {
+    const [handed, other] = [path.join(await folder(), 'woods.txt'), path.join(await folder(), 'private.txt')];
+    await writeFile(handed, 'oak\nash\nelm\nfir');
+    await writeFile(other, 'secret');
+    const command = await agent(`
+      const read = async (path, part) => (await client.request(c.fs.readTextFile, { sessionId, path, ...part }).catch(() => ({ content: 'refused' }))).content;
+      const change = await client.request(c.fs.writeTextFile, { sessionId, path: ${JSON.stringify(handed)}, content: 'x' }).catch(() => 'refused');
+      await say(JSON.stringify([await read(${JSON.stringify(handed)}, { line: 2, limit: 2 }), await read(${JSON.stringify(other)}), change]));
+      return { stopReason: 'end_turn' };`);
+    const { job: work } = await job({ reads: [path.dirname(handed)] });
+    const { report } = await acpAgent.run(link('acp', { command }), work);
+    expect(JSON.parse(report)).toEqual(['ash\nelm', 'refused', 'refused']);
   });
 
   it('explains a program that closes at once', async () => {

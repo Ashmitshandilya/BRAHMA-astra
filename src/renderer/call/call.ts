@@ -289,7 +289,11 @@ function problemOf(error: unknown): Problem {
   }
   if (name === 'NotFoundError') return { title: 'No microphone found', fix: 'Plug one in or switch your headset on, then call again.' };
   if (name === 'NotReadableError') return { title: 'The microphone is busy', fix: 'Another program is holding on to it. Close that program, then call again.' };
-  return { title: 'The voice stopped working', fix: error instanceof Error ? error.message : String(error) };
+  return {
+    title: 'The voice stopped working',
+    fix: 'Call again. If that doesn’t help, remove the voice in Settings and download it afresh.',
+    reason: error instanceof Error ? error.message : String(error),
+  };
 }
 
 /** Lets the owner hear a voice before choosing it. */

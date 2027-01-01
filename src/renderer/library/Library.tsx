@@ -7,7 +7,7 @@ import { Button, Choice, IconButton, Switch } from '../ui/controls';
 import { Item, Menu } from '../ui/Menu';
 import { Prose } from '../ui/Prose';
 import { ask } from '../ui/Question';
-import { when } from '../words';
+import { titled, when } from '../words';
 
 /** What Brahma has learned: ways of doing a job, and facts about its owner. */
 export function Library() {
@@ -57,7 +57,7 @@ function Skills() {
     const skill = from && (await attempt(brahma.importSkill(from)));
     if (!skill) return;
     setOpen(skill.name);
-    tell({ title: `Brahma learned ${skill.name}`, fix: 'It is switched on.', tone: 'good' });
+    tell({ title: `Brahma learned “${titled(skill.name)}”`, fix: 'It is switched on.', tone: 'good' });
   };
   const own = skills.filter(({ source }) => source === 'brahma');
   const found = skills.filter(({ source }) => source !== 'brahma');
@@ -100,13 +100,13 @@ function SkillRow({ skill, open, onToggle }: { skill: Skill; open: boolean; onTo
     <li data-open={open}>
       <div className="skill-head">
         <button type="button" aria-expanded={open} onClick={onToggle}>
-          <b>{name}</b>
+          <b>{titled(name)}</b>
           <span>{description}</span>
           {(source !== 'brahma' || hasScripts) && (
             <small>{[source !== 'brahma' && FROM[source], hasScripts && 'Contains scripts that an agent may run'].filter(Boolean).join('. ')}</small>
           )}
         </button>
-        <Switch on={enabled} label={`Use ${name}`} onChange={(on) => void attempt(brahma.enableSkill(name, on))} />
+        <Switch on={enabled} label={`Use ${titled(name)}`} onChange={(on) => void attempt(brahma.enableSkill(name, on))} />
       </div>
       {open && <SkillText skill={skill} files={files} />}
     </li>
@@ -121,7 +121,7 @@ function SkillText({ skill, files }: { skill: Skill; files: string[] }) {
   }, [skill]);
   if (text === undefined) return null;
   const remove = async () => {
-    const sure = await ask({ title: `Delete ${skill.name}?`, text: 'The skill and its files are deleted from Brahma’s library.', yes: 'Delete' });
+    const sure = await ask({ title: `Delete “${titled(skill.name)}”?`, text: 'The skill and its files are deleted from Brahma’s library.', yes: 'Delete' });
     if (sure) await attempt(brahma.removeSkill(skill.name));
   };
   if (editing) return <SkillEditor text={text} onDone={() => setEditing(false)} />;

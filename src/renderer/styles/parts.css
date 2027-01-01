@@ -535,7 +535,7 @@ span.chip {
 .sheet {
   border: 0;
   color: var(--moon);
-  background: #0c111ef7;
+  background: #0d1220;
   box-shadow: var(--edge), 0 0 90px rgb(0 0 0 / 0.7);
   overflow: hidden;
   opacity: 0;
@@ -615,8 +615,8 @@ span.chip {
 
 .notices {
   position: absolute;
+  top: calc(var(--bar) + 8px);
   right: 20px;
-  bottom: 20px;
   display: grid;
   gap: 8px;
   width: 360px;
@@ -654,6 +654,7 @@ span.chip {
 
 .drop-zone {
   position: absolute;
+  z-index: 4;
   inset: 14px;
   display: grid;
   place-content: center;
@@ -661,7 +662,7 @@ span.chip {
   border-radius: 30px;
   font-size: 30px;
   font-weight: 300;
-  background: rgb(8 11 19 / 0.78);
+  background: rgb(8 11 19 / 0.93);
   box-shadow: inset 0 0 0 2px var(--rose), inset 0 0 120px rgb(240 139 176 / 0.2);
   animation: fade-in 0.2s;
 }

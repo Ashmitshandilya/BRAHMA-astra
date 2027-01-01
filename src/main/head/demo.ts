@@ -1,4 +1,5 @@
 import type { Agent, Mission } from '@shared/types';
+import { shorten } from '../threads';
 
 /*
  * What Brahma does before any AI is connected: it shows how the work moves, and says at every turn that
@@ -25,7 +26,7 @@ export function demoAnswer(request: string, agents: Agent[], waits: boolean): st
     brief: `Demo step. With a real connection, this is where Brahma would write a full brief for: ${request}`,
     after: index ? [String(index)] : [],
   }));
-  const plan = JSON.stringify({ title: request.replace(/\s+/g, ' ').slice(0, 48), steps });
+  const plan = JSON.stringify({ title: shorten(request), steps });
   return `This is a demo plan. It shows who would do what, and nothing real will happen. ${waits ? 'Shall I play it through?' : 'Playing it through now.'}\n\n\`\`\`brahma-plan\n${plan}\n\`\`\`\n`;
 }
 
