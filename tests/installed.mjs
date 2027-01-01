@@ -68,10 +68,17 @@ try {
   await picture('5-report');
 
   await press('Call Brahma');
-  await press(/^Download/);
-  await see('Brahma has its voice', 300);
-  await press('Call Brahma');
-  await see('Listening', 90);
+  await press('Download the voice');
+  // The call opens by itself once the voice is here. When the server with the voice is busy, its owner would try again later.
+  const listening = page.getByText('Listening').first();
+  const again = page.getByRole('button', { name: 'Try the download again' });
+  for (let tries = 5; ; tries--) {
+    await listening.or(again).waitFor({ timeout: 400_000 });
+    if (await listening.isVisible()) break;
+    if (tries === 0) throw new Error('The voice cannot be downloaded right now.');
+    await sleep(60_000);
+    await again.click();
+  }
   await picture('6-call');
   await browser.close();
 } finally {

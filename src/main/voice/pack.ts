@@ -4,6 +4,7 @@ import { mkdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { setTimeout as wait } from 'node:timers/promises';
 import { Trouble } from '../connect/connector';
 import { request } from '../connect/http';
 
@@ -44,6 +45,9 @@ const FILES: PackFile[] = [
   file('noticing', 'silero_vad.onnx', 643854, '9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6'),
 ];
 
+/** Waits between tries, in seconds. Connections drop, and the server is sometimes busy. */
+const PATIENCE = [1, 3, 8, 20, 30];
+
 const TOTAL = FILES.reduce((sum, { bytes }) => sum + bytes, 0);
 export const MEGABYTES = Math.round(TOTAL / 1_000_000);
 
@@ -60,11 +64,23 @@ export async function install(folder: string, signal: AbortSignal, onProgress: (
   for (const wanted of FILES) {
     const target = path.join(folder, wanted.part, wanted.name);
     if ((await sizeOf(target)) !== wanted.bytes) {
-      await fetchFile(wanted, target, signal, (bytes) => onProgress((done + bytes) / TOTAL));
+      await keepTrying(() => fetchFile(wanted, target, signal, (bytes) => onProgress((done + bytes) / TOTAL)), signal);
     }
     done += wanted.bytes;
     onProgress(done / TOTAL);
   }
+}
+
+async function keepTrying(act: () => Promise<void>, signal: AbortSignal): Promise<void> {
+  for (const seconds of PATIENCE) {
+    try {
+      return await act();
+    } catch (error) {
+      if (!(error instanceof Trouble) || error.problem.action !== 'retry') throw error;
+      await wait(seconds * 1000, undefined, { signal });
+    }
+  }
+  return act();
 }
 
 async function fetchFile(wanted: PackFile, target: string, signal: AbortSignal, onBytes: (bytes: number) => void): Promise<void> {
@@ -77,7 +93,10 @@ async function fetchFile(wanted: PackFile, target: string, signal: AbortSignal, 
     if (response.status !== 206) have = 0; // The server sent the whole file again.
     const body = Readable.fromWeb(response.body as import('node:stream/web').ReadableStream);
     body.on('data', (chunk: Buffer) => onBytes((have += chunk.length)));
-    await pipeline(body, createWriteStream(partial, { flags: response.status === 206 ? 'a' : 'w' }), { signal });
+    await pipeline(body, createWriteStream(partial, { flags: response.status === 206 ? 'a' : 'w' }), { signal }).catch((error: NodeJS.ErrnoException) => {
+      if (signal.aborted || error.syscall) throw error; // Stopped, or the disk is the problem.
+      throw new Trouble({ title: 'The voice download broke off', fix: 'Check that this PC is online, then go on. What is already here is kept.', action: 'retry' });
+    });
   }
   const hash = createHash('sha256');
   await pipeline(createReadStream(partial), hash);
