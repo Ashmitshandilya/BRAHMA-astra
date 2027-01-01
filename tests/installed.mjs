@@ -39,7 +39,8 @@ async function connect() {
 
 try {
   const browser = await connect();
-  const page = browser.contexts()[0].pages()[0];
+  const [context] = browser.contexts();
+  const page = context.pages()[0] ?? (await context.waitForEvent('page'));
   page.on('pageerror', (error) => console.error(error));
   const see = (text, seconds = 20) => page.getByText(text).first().waitFor({ timeout: seconds * 1000 });
   const press = (name) => page.getByRole('button', { name }).first().click();
