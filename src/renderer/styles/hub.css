@@ -432,6 +432,8 @@
 }
 
 .composer > .files {
+  max-height: 24vh;
+  overflow-y: auto;
   padding: 6px 6px 2px;
 }
 
@@ -644,12 +646,14 @@ main > .approvals {
   pointer-events: auto;
 }
 
+/* Never taller than the room that the rest of the window leaves. */
 .approval {
   display: flex;
   gap: 15px;
+  max-height: calc(100vh - 330px);
   padding: 17px 19px;
   border-radius: 22px;
-  background: linear-gradient(180deg, rgb(48 40 32 / 0.94), rgb(20 20 28 / 0.96));
+  background: linear-gradient(180deg, rgb(46 39 33 / 0.985), rgb(20 20 28 / 0.985));
   box-shadow:
     inset 0 0 0 1px rgb(255 201 102 / 0.34),
     inset 0 1px 0 rgb(255 236 200 / 0.22),
@@ -662,6 +666,9 @@ main > .approvals {
   min-width: 0;
   display: grid;
   gap: 4px;
+  margin: -14px;
+  padding: 14px;
+  overflow-y: auto;
 }
 
 .approval h3 {

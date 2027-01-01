@@ -6,26 +6,26 @@ import { attempt, useAgent, useBrahma, useMission } from '../state';
 import { Button } from '../ui/controls';
 import { Medallion } from '../ui/Medallion';
 
-/** Everything an agent may not do without its owner's yes. Nothing goes on until it is answered. */
+/** What an agent may not do without its owner's yes, one thing at a time. Nothing goes on until it is answered. */
 export function Approvals() {
   const approvals = useBrahma((state) => state.approvals);
+  const [next] = approvals;
   return (
     <div className="approvals" aria-live="assertive">
-      <AnimatePresence initial={false}>
-        {approvals.slice(0, 2).map((approval) => (
+      <AnimatePresence initial={false} mode="wait">
+        {next && (
           <motion.div
-            key={approval.id}
-            layout
+            key={next.id}
             initial={{ opacity: 0, y: 24, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.15 } }}
             transition={{ type: 'spring', bounce: 0.18, duration: 0.5 }}
           >
-            <One approval={approval} />
+            <One approval={next} />
           </motion.div>
-        ))}
+        )}
       </AnimatePresence>
-      {approvals.length > 2 && <p className="aside">{approvals.length - 2} more after this</p>}
+      {approvals.length > 1 && <p className="aside">{approvals.length - 1} more after this</p>}
     </div>
   );
 }

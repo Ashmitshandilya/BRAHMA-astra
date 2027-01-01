@@ -164,7 +164,7 @@
     color 0.2s;
 }
 
-.icon-button > svg:only-child:not([width='13'], [width='15'], [width='16'], [width='17'], [width='18']) {
+.icon-button > svg[width='24'] {
   width: 20px;
   height: 20px;
 }
