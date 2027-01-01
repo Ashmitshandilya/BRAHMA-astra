@@ -1,9 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaTool } from '@anthropic-ai/sdk/helpers/beta/json-schema';
 import { randomUUID } from 'node:crypto';
-import type { Health, ModelInfo, TeamMember, Usage } from '@shared/types';
+import type { ModelInfo, TeamMember, Usage } from '@shared/types';
 import { type Connector, type Job, type JobResult, type Link, oneLine, Trouble } from './connector';
-import { currentFetch, serviceTrouble } from './http';
+import { currentFetch, lookAt, serviceTrouble } from './http';
 import { Workshop } from './workshop';
 
 /* Claude through an API key, with file tools and a team of sub-agents that Brahma runs itself. */
@@ -51,18 +51,6 @@ async function usualModel(link: Link): Promise<string> {
   const choice = list.find((model) => model.id.includes('opus')) ?? list[0];
   if (!choice) throw new Trouble({ title: 'This key has no models', fix: 'Check the key’s workspace.', action: 'connect' });
   return choice.id;
-}
-
-async function check(link: Link): Promise<Health> {
-  if (!link.key) return { state: 'needs-key', detail: 'Add a key to connect.' };
-  try {
-    const count = (await models(link)).length;
-    return { state: 'ready', detail: `Ready. ${count} models available.`, billing: 'per-use' };
-  } catch (error) {
-    const problem = error instanceof Trouble ? error.problem : undefined;
-    const state = problem?.action === 'connect' ? 'needs-key' : 'unreachable';
-    return { state, detail: problem ? `${problem.title}. ${problem.fix}` : String(error) };
-  }
 }
 
 /** Runs one Claude until it has nothing left to do. Used for the lead and for each sub-agent. */
@@ -242,4 +230,4 @@ async function run(link: Link, job: Job): Promise<JobResult> {
   }
 }
 
-export const anthropic: Connector = { check, models, run };
+export const anthropic: Connector = { check: (link) => lookAt(link, models), models, run };

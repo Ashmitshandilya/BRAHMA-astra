@@ -93,7 +93,11 @@ export function isClaudeCode(connection: Connection | undefined): boolean {
 
 /** An error with a plain explanation and a fix. */
 export class Trouble extends Error {
-  constructor(readonly problem: Problem) {
+  constructor(
+    readonly problem: Problem,
+    /** The number a service answered with, if that was the trouble. */
+    readonly status?: number,
+  ) {
     super(problem.title);
   }
 }

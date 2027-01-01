@@ -78,6 +78,25 @@ describe('a service that speaks the OpenAI format', () => {
     await expect(openai.run(link('openai', { baseUrl }, 'k'), work)).rejects.toMatchObject({ problem: { title: expect.stringContaining(title), action } });
   });
 
+  it('offers every model that can chat, and none that can’t', async () => {
+    const ids = ['qwen3-8b-instruct', 'gpt-3.5-turbo-instruct', 'gpt-image-2', 'text-embedding-3-small', 'llama-guard-4'];
+    const baseUrl = await serve(() => ({ text: JSON.stringify({ data: ids.map((id) => ({ id })) }) }));
+    expect((await openai.models(link('openai', { baseUrl }, 'k'))).map(({ id }) => id)).toEqual(['qwen3-8b-instruct']);
+    // An address typed without http:// works as well.
+    expect((await openai.check(link('openai', { baseUrl: baseUrl.slice('http://'.length) }, 'k'))).detail).toBe('Ready. 1 model available.');
+  });
+
+  it.each([
+    ['nothing of the kind', { status: 404, text: '404 page not found' }, 'doesn’t list its models'],
+    ['something else', { text: '{"error":"Unexpected endpoint or method."}' }, 'doesn’t list its models'],
+    ['a page', { type: 'text/html', text: '<html>' }, 'doesn’t list its models'],
+    ['an empty list', { text: '{"data":[]}' }, 'no model to talk to'],
+  ])('asks for the name of a model when there is %s where its list should be', async (_, answer, detail) => {
+    const baseUrl = await serve(() => answer);
+    expect(await openai.check(link('openai', { baseUrl }, 'k'))).toMatchObject({ state: 'unreachable', detail: expect.stringContaining(detail) });
+    expect(await openai.check(link('openai', { baseUrl, model: 'sonar' }, 'k'))).toMatchObject({ state: 'ready', detail: 'Ready.' });
+  });
+
   it('reads an error that comes as a list, the way Google sends it', async () => {
     const text = JSON.stringify([{ error: { code: 400, message: 'Please pass a valid API key', status: 'INVALID_ARGUMENT' } }]);
     const baseUrl = await serve(() => ({ status: 400, text }));

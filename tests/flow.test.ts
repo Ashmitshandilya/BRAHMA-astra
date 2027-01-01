@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { HEAD } from '@shared/types';
-import { type Home, home } from './helpers/home';
+import { type Home, home, served } from './helpers/home';
 import { program } from './helpers/job';
 import { type Ask, Service } from './helpers/service';
 
@@ -32,7 +32,7 @@ describe('a task', () => {
     claude = new Service((ask) => build(ask));
     it_ = await home();
     // Any agent can be reached through a service, so the brain and both agents get one each.
-    it_.api.addAgent({ id: 'thinker', name: 'Thinker', role: 'Brain', blurb: '', strengths: '', mark: '', hue: '#fff', options: [{ kind: 'openai', label: 'Service', note: '', billing: 'free', baseUrl: await brain.open() }] });
+    it_.api.addAgent(served('Thinker', await brain.open()));
     it_.api.changeAgent('thinker', { onBench: true });
     await it_.api.connectAgent('thinker', { kind: 'openai' });
     await it_.api.connectAgent('muse', { kind: 'openai', baseUrl: await muse.open() }, 'key-m');
@@ -71,6 +71,18 @@ describe('a task', () => {
     expect(brain.asks.at(-1)!.last).toContain('## Muse: Compare desks\nOak is strongest.');
     // Each agent has the step in its own channel.
     expect(it_.core.threads.list().filter((thread) => thread.missionId).map((thread) => thread.channel).sort()).toEqual(['claude', 'muse']);
+  });
+
+  it('goes to the right agents when their names are in another script', async () => {
+    const { baseUrl } = it_.core.registry.get('muse').connection!;
+    for (const name of ['सहायक', 'मित्र']) {
+      it_.api.addAgent(served(name, baseUrl!));
+      await it_.api.connectAgent(name, { kind: 'openai' });
+    }
+    think = () => plan([{ agent: 'मित्र' }, { agent: 'सहायक' }, { agent: '' }].map((step, id) => ({ id: String(id), title: 'Look', brief: 'Look.', ...step })));
+    await ask('Look into desks.');
+    const mission = await it_.until(() => it_.mission());
+    expect(mission.steps.map(({ agentId }) => agentId)).toEqual(['मित्र', 'सहायक', 'claude']);
   });
 
   it('starts at once when told to go ahead on its own', async () => {

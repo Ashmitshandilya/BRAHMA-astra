@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { createApi, type Desk } from '../../src/main/api';
 import { Core } from '../../src/main/core';
-import type { BrahmaEvent, Message, Mission } from '@shared/types';
+import type { AgentDef, BrahmaEvent, Message, Mission } from '@shared/types';
 import { place } from './place';
 
 /** A vault like the one Windows provides, without the secrecy. */
@@ -31,6 +31,18 @@ const desk: Desk = {
 
 // Tests must not find, or start, the programs that happen to be installed on this machine.
 process.env.PATH = '';
+
+/** An agent that is reached through a service of its own. */
+export const served = (name: string, baseUrl: string): AgentDef => ({
+  id: name.toLowerCase(),
+  name,
+  role: '',
+  blurb: '',
+  strengths: '',
+  mark: '',
+  hue: '#fff',
+  options: [{ kind: 'openai', label: 'Service', note: '', billing: 'free', baseUrl }],
+});
 
 /** A whole Brahma in a temporary folder, without a window. */
 export async function home(folder?: string) {

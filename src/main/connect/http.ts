@@ -1,4 +1,8 @@
-import { oneLine, Trouble } from './connector';
+import type { Health } from '@shared/types';
+import { type Connector, type Link, oneLine, toProblem, Trouble } from './connector';
+
+/** How long to wait for an answer when nobody can press Stop. */
+const PATIENCE_MS = 15_000;
 
 /** Electron's own fetch follows the PC's proxy and certificates, so the app swaps it in at start. */
 let fetcher: typeof fetch = (...args) => fetch(...args);
@@ -11,20 +15,40 @@ export function currentFetch(): typeof fetch {
   return fetcher;
 }
 
+/** Where a service is, from an address as people type it. Many leave out the beginning. */
+export function addressOf({ connection, option }: Link): string {
+  const typed = (connection.baseUrl || option.baseUrl || '').trim().replace(/\/+$/, '');
+  return typed && !/^https?:\/\//i.test(typed) ? `http://${typed}` : typed;
+}
+
 export async function request(url: string, init: RequestInit, name: string): Promise<Response> {
   let response: Response;
   try {
-    response = await fetcher(url, init);
+    response = await fetcher(url, { signal: AbortSignal.timeout(PATIENCE_MS), ...init });
   } catch (error) {
     if (init.signal?.aborted) throw init.signal.reason;
     throw new Trouble({
       title: `${name} can’t be reached`,
-      fix: `Nothing answered at ${new URL(url).origin}. Check that this PC is online and, if it is a server of your own, that it is running.`,
+      fix: `Nothing answered at ${URL.parse(url)?.origin ?? url}. Check that this PC is online and, if it is a server of your own, that it is running.`,
       action: 'retry',
     });
   }
   if (!response.ok) throw await refusal(response, name);
   return response;
+}
+
+/** Looks at a service by asking which models it has. It may list none when its owner has typed the name of one. */
+export async function lookAt(link: Link, models: Connector['models']): Promise<Health> {
+  if (!link.key && link.option.keyUrl) return { state: 'needs-key', detail: 'Add a key to connect.' };
+  try {
+    const { length } = await models(link);
+    if (!length && !link.connection.model) return { state: 'unreachable', detail: 'It answers, but it has no model to talk to.' };
+    const offer = length ? ` ${length} ${length === 1 ? 'model' : 'models'} available.` : '';
+    return { state: 'ready', detail: `Ready.${offer}`, billing: link.option.billing };
+  } catch (error) {
+    const { title, fix, action } = toProblem(error, link.name);
+    return { state: action === 'connect' ? 'needs-key' : 'unreachable', detail: `${title}. ${fix}` };
+  }
 }
 
 async function refusal(response: Response, name: string): Promise<Trouble> {
@@ -61,11 +85,8 @@ export function serviceTrouble(status: number | undefined, message: string, name
     });
   }
   if (status === 404) {
-    return new Trouble({
-      title: `${name} doesn’t have that model`,
-      fix: oneLine(message, 300) || 'Pick another model in the connection panel.',
-      action: 'connect',
-    });
+    const fix = oneLine(message, 300) || 'Pick another model in the connection panel.';
+    return new Trouble({ title: `${name} doesn’t have that model`, fix, action: 'connect' }, status);
   }
   if (status === 429) {
     return new Trouble({ title: `${name} is busy or over its limit`, fix: 'Wait a moment, then try again.', action: 'retry' });

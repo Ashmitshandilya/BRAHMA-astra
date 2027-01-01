@@ -1,6 +1,6 @@
-import type { Health, ModelInfo } from '@shared/types';
+import type { ModelInfo } from '@shared/types';
 import { type Connector, type Job, type JobResult, type Link, Trouble } from './connector';
-import { request, serverEvents } from './http';
+import { addressOf, lookAt, request, serverEvents } from './http';
 
 /* Any service that speaks OpenAI's chat format: OpenAI, Meta, Google, DeepSeek, xAI, LM Studio and many more. */
 
@@ -11,11 +11,16 @@ interface Chunk {
   error?: { message?: string };
 }
 
+interface Listed {
+  id: string;
+  created?: number;
+}
+
 const NOT_FOR_CHAT =
-  /embed|tts|whisper|transcri|audio|realtime|\blive\b|image|dall|video|sora|veo|lyria|moderation|rerank|guard|instruct|research|robotics/i;
+  /embed|tts|whisper|transcri|audio|realtime|\blive\b|image|dall|video|sora|veo|lyria|moderation|rerank|guard|turbo-instruct|research|robotics/i;
 
 function base(link: Link): string {
-  const url = (link.connection.baseUrl || link.option.baseUrl || '').replace(/\/+$/, '');
+  const url = addressOf(link);
   if (!url) {
     throw new Trouble({ title: `${link.name} has no address yet`, fix: 'Add it in the connection panel.', action: 'connect' });
   }
@@ -26,10 +31,25 @@ function headers(link: Link): Record<string, string> {
   return { 'content-type': 'application/json', ...(link.key && { authorization: `Bearer ${link.key}` }) };
 }
 
+/** What the service offers. Nothing when it doesn't say, or when something else answers at that address. */
+async function listed(link: Link): Promise<Listed[] | undefined> {
+  try {
+    const response = await request(`${base(link)}/models`, { headers: headers(link) }, link.name);
+    const body = (await response.json()) as { data?: unknown } | null;
+    return Array.isArray(body?.data) ? body.data : undefined;
+  } catch (error) {
+    if (error instanceof SyntaxError || (error instanceof Trouble && error.status === 404)) return undefined;
+    throw error;
+  }
+}
+
 async function models(link: Link): Promise<ModelInfo[]> {
-  const response = await request(`${base(link)}/models`, { headers: headers(link) }, link.name);
-  const { data } = (await response.json()) as { data: { id: string; created?: number }[] };
-  return data
+  const list = await listed(link);
+  if (!list && !link.connection.model) {
+    const fix = 'Check the address. Most of them end in /v1. If it is right, type the name of a model under Model.';
+    throw new Trouble({ title: `${link.name} doesn’t list its models`, fix });
+  }
+  return (list ?? [])
     .filter((model) => !NOT_FOR_CHAT.test(model.id))
     .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))
     .map((model) => model.id.replace(/^models\//, ''))
@@ -42,18 +62,6 @@ async function usualModel(link: Link): Promise<string> {
   const choice = list.find(({ id }) => id === link.option.model) ?? list[0];
   if (!choice) throw new Trouble({ title: `${link.name} offers no models`, fix: 'Check the address and key.', action: 'connect' });
   return choice.id;
-}
-
-async function check(link: Link): Promise<Health> {
-  if (!link.key && link.option.keyUrl) return { state: 'needs-key', detail: 'Add a key to connect.' };
-  try {
-    const count = (await models(link)).length;
-    return { state: 'ready', detail: `Ready. ${count} models available.`, billing: link.option.billing };
-  } catch (error) {
-    const problem = error instanceof Trouble ? error.problem : undefined;
-    const state = problem?.action === 'connect' ? 'needs-key' : 'unreachable';
-    return { state, detail: problem ? `${problem.title}. ${problem.fix}` : String(error) };
-  }
 }
 
 async function run(link: Link, job: Job): Promise<JobResult> {
@@ -88,4 +96,4 @@ async function run(link: Link, job: Job): Promise<JobResult> {
   return { report, usage };
 }
 
-export const openai: Connector = { check, models, run };
+export const openai: Connector = { check: (link) => lookAt(link, models), models, run };

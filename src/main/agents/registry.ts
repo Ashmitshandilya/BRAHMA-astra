@@ -1,3 +1,4 @@
+import { setTimeout as wait } from 'node:timers/promises';
 import type { Agent, AgentDef, AgentSetup, Connection, ConnectionKind, Health, ModelInfo } from '@shared/types';
 import type { Bus } from '../bus';
 import { connectorFor } from '../connect';
@@ -8,12 +9,15 @@ import { AGENTS, CLAUDE_TEAM, PLUGINS, STARTS_ON_BENCH } from './catalog';
 
 const OFF: Health = { state: 'off', detail: 'Not connected yet.' };
 
+/** How long the first answer waits for connections that are still being looked at. A server may be switched off. */
+const PATIENCE_MS = 5000;
+
 /** Programs that carry their own sign-in, so they can be found without asking anything. */
 const FINDABLE = new Set<ConnectionKind>(['claude-code', 'codex', 'muse-code', 'acp']);
 
 /** Every agent Brahma knows: who they are, how they connect, and whether they are ready. */
 export class Registry {
-  /** Resolves once every connection has been looked at after the start. */
+  /** Resolves once every connection has been looked at after the start, or has had its time. */
   settled: Promise<void> = Promise.resolve();
 
   private health = new Map<string, Health>();
@@ -25,8 +29,14 @@ export class Registry {
     private bus: Bus,
   ) {}
 
+  /** What the catalog says about an agent may have changed since it was added, and then the catalog is right. */
   private defs(): AgentDef[] {
-    return [...AGENTS, ...this.store.plugins()];
+    const added = this.store.plugins().map((saved) => {
+      // An agent of the owner's own can have the same name.
+      const listed = PLUGINS.find(({ id, options }) => id === saved.id && options[0]!.label === saved.options[0]!.label);
+      return listed ?? saved;
+    });
+    return [...AGENTS, ...added];
   }
 
   private setup(id: string): AgentSetup {
@@ -128,9 +138,12 @@ export class Registry {
   async check(id: string): Promise<Agent> {
     const agent = this.get(id);
     if (!agent.connection) return this.changed(id);
-    this.health.set(id, { state: 'checking', detail: 'Checking…' });
+    const checking: Health = { state: 'checking', detail: 'Checking…' };
+    this.health.set(id, checking);
     this.changed(id);
-    this.health.set(id, await this.look(this.link(agent)));
+    const health = await this.look(this.link(agent));
+    // Only the newest look counts. A slow one may still be on its way when a key or an address has changed.
+    if (this.health.get(id) === checking) this.health.set(id, health);
     return this.changed(id);
   }
 
@@ -146,7 +159,8 @@ export class Registry {
   /** Looks at every connection, and for agents already installed and signed in on this PC. */
   checkAll(): void {
     const connected = this.list().filter((agent) => agent.connection);
-    this.settled = Promise.all(connected.map((agent) => this.check(agent.id))).then(() => undefined);
+    const looks = Promise.allSettled(connected.map((agent) => this.check(agent.id)));
+    this.settled = Promise.race([looks, wait(PATIENCE_MS, undefined, { ref: false })]).then(() => undefined);
     for (const agent of this.list()) if (!agent.connection) void this.lookFor(agent);
   }
 

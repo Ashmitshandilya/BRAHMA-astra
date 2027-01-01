@@ -157,10 +157,9 @@ export class Missions {
 
   /** Makes a plan safe to run: real agents, unique ids, and no step that waits for itself. */
   private castSteps(planned: PlannedStep[], cast: Agent[]): Step[] {
-    const resolve = (name: string): Agent | undefined => {
-      const wanted = slug(name);
-      return cast.find((agent) => agent.id === wanted || slug(agent.name) === wanted);
-    };
+    // A name in another script leaves nothing of itself in a slug.
+    const plain = (name: string) => slug(name) || name.trim().toLowerCase();
+    const resolve = (name: string) => cast.find((agent) => agent.id === plain(name) || plain(agent.name) === plain(name));
     const ids = new Map(planned.map((step, index) => [step.id, String(index + 1)]));
     const known = new Set(this.skills.enabled().map((skill) => skill.name));
     return planned.slice(0, MAX_STEPS).map((step, index) => {

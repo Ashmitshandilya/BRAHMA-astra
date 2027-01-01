@@ -1,6 +1,6 @@
 import type { Health, ModelInfo } from '@shared/types';
 import { type Connector, type Job, type JobResult, type Link, Trouble } from './connector';
-import { lines, request } from './http';
+import { addressOf, lines, request } from './http';
 
 /* Open models on the owner's own hardware. */
 
@@ -13,8 +13,7 @@ interface Chunk {
 }
 
 function base(link: Link): string {
-  const typed = (link.connection.baseUrl || link.option.baseUrl || '').trim().replace(/\/+$/, '');
-  const url = /^https?:\/\//.test(typed) ? typed : `http://${typed}`;
+  const url = addressOf(link);
   return new URL(url).port || url.startsWith('https') ? url : `${url}:11434`;
 }
 
