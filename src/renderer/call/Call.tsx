@@ -1,5 +1,5 @@
 import { Download, Maximize2, MessageSquareText, Mic, MicOff, PhoneOff } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { brahma } from '../bridge';
 import { attempt, threadOf, useBrahma } from '../state';
@@ -26,6 +26,12 @@ function OnCall({ small }: { small: boolean }) {
     call.current = live;
     return () => live.end();
   }, [attempts]);
+
+  // Hanging up is heard at once. Only the picture takes a moment to fade.
+  const present = useIsPresent();
+  useEffect(() => {
+    if (!present) call.current?.end();
+  }, [present]);
 
   const mute = () => call.current?.mute(!muted);
   useEffect(() => {

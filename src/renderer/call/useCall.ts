@@ -78,14 +78,11 @@ export class Call {
   private async connect(): Promise<void> {
     try {
       this.line = await Line.open((message) => this.receive(message));
+      if (this.ended) return this.line.close();
       this.mic = await Mic.open((samples) => this.line?.send({ type: 'sound', samples }));
+      if (this.ended) return this.mic.close();
     } catch (error) {
       return this.fail(error);
-    }
-    if (this.ended) {
-      this.line.close();
-      this.mic.close();
-      return;
     }
     this.unfollow = useBrahma.subscribe(() => this.follow());
     useCall.setState({ since: Date.now() });
@@ -101,10 +98,10 @@ export class Call {
   }
 
   private hello(): string {
-    const { settings, missions } = useBrahma.getState();
+    const { missions } = useBrahma.getState();
     const waiting = missions.find(({ threadId, status }) => threadId === this.threadId && status === 'proposed');
     if (waiting) return `I’m here. The plan for ${waiting.title} is still waiting for your go-ahead.`;
-    return this.threadId ? 'I’m here. Go on.' : `Hello ${settings.ownerName}. What can I take off your hands?`;
+    return this.threadId ? 'I’m here. Go on.' : `${hail()}. What can I take off your hands?`;
   }
 
   /* ---------- Listening ---------- */
@@ -273,6 +270,8 @@ export class Call {
   };
 }
 
+const hail = (): string => `Hello ${useBrahma.getState().settings.ownerName}`.trim();
+
 /** A question with its answers, the way people ask it. */
 function aloud({ question, options }: AgentQuestion): string {
   return [question, new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(options.map(({ label }) => label))].filter(Boolean).join(' ');
@@ -298,7 +297,6 @@ function problemOf(error: unknown): Problem {
 
 /** Lets the owner hear a voice before choosing it. */
 export async function hear(voice: number, speed: number): Promise<void> {
-  const { ownerName } = useBrahma.getState().settings;
   const speaker = new Speaker();
   const done = () => {
     line?.close();
@@ -309,7 +307,7 @@ export async function hear(voice: number, speed: number): Promise<void> {
     line = await Line.open((message) => {
       if (message.type === 'speech') speaker.play(message.samples as Float32Array<ArrayBuffer>, message.rate, () => undefined, done);
     });
-    line.send({ type: 'say', id: 1, text: `Hello ${ownerName}. Muse has reported, and it is good news.`, voice, speed });
+    line.send({ type: 'say', id: 1, text: `${hail()}. Muse has reported, and it is good news.`, voice, speed });
   } catch (error) {
     done();
     throw error;
